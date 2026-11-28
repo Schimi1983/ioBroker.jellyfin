@@ -200,7 +200,7 @@ Jellyfin is a free software project. This adapter is not affiliated with or endo
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.2.0 (2026-11-28)
 
 - (Schimi1983) Start playlists: `command.playPlaylist` (with a selection list of all playlists), `command.playShuffled` (playlist, album, artist or series in random order) and `server.playlists`; `command.playTitle` also finds playlists (#8)
 - (Schimi1983) README rewritten: setup, everyday use, music and playlists, remote control in VIS, which devices work how
@@ -225,10 +225,6 @@ Jellyfin is a free software project. This adapter is not affiliated with or endo
 - (Schimi) Device ids that contain uppercase letters are hashed, so two ids can never differ only in case
 - (Schimi) The connection to Jellyfin is given up and retried if it cannot be opened within the request timeout
 - (Schimi) `info.client` uses the role `text`
-
-### 0.1.3 (2026-11-01)
-
-- (Schimi) Existing installations also get the translated names of `info` and `info.connection`
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
