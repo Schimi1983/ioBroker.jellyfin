@@ -1,4 +1,11 @@
 # Older changes
+## 0.1.4 (2026-11-12)
+
+- (Schimi) **Changed:** `media.repeat` is now a number with role `media.mode.repeat` (0 off, 1 all, 2 one) instead of the Jellyfin names; scripts that write `RepeatNone`/`RepeatAll`/`RepeatOne` keep working
+- (Schimi) Device ids that contain uppercase letters are hashed, so two ids can never differ only in case
+- (Schimi) The connection to Jellyfin is given up and retried if it cannot be opened within the request timeout
+- (Schimi) `info.client` uses the role `text`
+
 ## 0.1.3 (2026-11-01)
 
 - (Schimi) Existing installations also get the translated names of `info` and `info.connection`
