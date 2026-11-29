@@ -281,7 +281,7 @@ class JellyfinApi {
         q.set("artistIds", item.Id);
         q.set("recursive", "true");
         q.set("includeItemTypes", "Audio");
-        q.set("sortBy", "ProductionYear,Album,ParentIndexNumber,IndexNumber,SortName");
+        q.set("sortBy", "Album,ParentIndexNumber,IndexNumber,SortName");
         break;
       default:
         return [item.Id];

@@ -25,8 +25,8 @@ export function shuffled<T>(list: readonly T[], random: () => number = Math.rand
 
 // @KI_HINWEIS: the item ids are part of the URL and the server rejects request lines over 8 KB (414, tested with
 //     Jellyfin 12.4: 200 ids ok, 250 ids rejected). Long lists are sent as `PlayNow` for the first part and `PlayLast`
-//     for the rest. A short list keeps `PlayShuffle`, so clients with a shuffle function (web) can switch back to the
-//     original order; a long list is shuffled here because the server would only shuffle within each part.
+//     for the rest. A short list is shuffled by the server (`PlayShuffle`, the client gets a mixed list and reports
+//     PlaybackOrder "Default"); a long list is shuffled here because the server would only shuffle within each part.
 /**
  * Splits a play command into requests.
  *

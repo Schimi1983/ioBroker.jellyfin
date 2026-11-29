@@ -299,7 +299,9 @@ export class JellyfinApi {
                 q.set('artistIds', item.Id);
                 q.set('recursive', 'true');
                 q.set('includeItemTypes', 'Audio');
-                q.set('sortBy', 'ProductionYear,Album,ParentIndexNumber,IndexNumber,SortName');
+                // @KI_HINWEIS: not by ProductionYear first - the year is read per song, songs of one album with
+                //     different year tags would be torn apart (seen on the test server).
+                q.set('sortBy', 'Album,ParentIndexNumber,IndexNumber,SortName');
                 break;
             default:
                 return [item.Id];
