@@ -15,17 +15,17 @@ See in ioBroker what is playing on your [Jellyfin](https://jellyfin.org) apps an
 
 ## What you can do
 
-- **See what is playing** on every Jellyfin app (TV, phone, tablet, browser, DLNA speaker): title, series, episode, artist, cover, position
-- **Control playback:** play, pause, stop, next / previous, skip, jump to a position
-- **Start something:** a film, a series, an episode, an album or a song by its title – or a **playlist**, also in random order
-- **Volume:** louder, quieter, mute (depends on the device, see [Which devices work how](#which-devices-work-how))
-- **Messages:** show a short text on the TV screen, e.g. "Someone is at the door"
-- **Server:** see the version, whether an update is waiting, and start a scan of your libraries
+- **See what is playing:** on every Jellyfin app (TV, phone, tablet, browser) and on speakers via the Jellyfin DLNA plugin. You see title, series, episode, artist, album, cover and position.
+- **Start something:** a film, a series, a song, an album, all songs of an artist or a playlist, shuffled if you like
+- **Control playback:** play, pause, stop, next / previous, skip forward and back, jump to a position
+- **Volume:** up, down, mute (depends on the device, see [Which devices work how](#which-devices-work-how))
+- **Messages:** show a short text on the TV, e.g. "Someone is at the door"
+- **Server:** see the version, whether an update is waiting, and start a library scan
 
 ## What you need
 
-- A Jellyfin server, **version 12 or newer**
-- The Jellyfin app on the devices you want to see or control (or the Jellyfin DLNA plugin for speakers)
+- A Jellyfin server **version 12 or newer**
+- The Jellyfin app on the devices you want to see or control – for speakers the Jellyfin DLNA plugin
 
 ## Setup
 
@@ -37,7 +37,7 @@ See in ioBroker what is playing on your [Jellyfin](https://jellyfin.org) apps an
 |---|---|
 | Server address | the address you use to open Jellyfin in the browser, **with port**, e.g. `http://192.168.1.10:8096` (behind a reverse proxy also with the path, e.g. `https://example.com/jellyfin`) |
 | API key | the key from step 1 |
-| Only show devices that can be controlled | tick it if you only want devices that accept commands (e.g. no DLNA speakers that only show what is playing) |
+| Only show devices that can be controlled | tick it if you only want devices that accept commands |
 
 That's it. Every Jellyfin app that connects to the server now appears as a device below `jellyfin.0` – named after the device, e.g. `Firefox` or `SHIELD`.
 
@@ -45,32 +45,49 @@ The expert mode of the settings additionally shows the update interval, the cove
 
 ## Your devices in ioBroker
 
-Each device has three folders:
+Every device has three folders:
 
-| Folder | What is in it |
+| Folder | Content |
 |---|---|
 | `info` | name, app, user, whether it is connected (`reachable`) and whether it accepts commands right now (`remoteControl`) |
 | `media` | what is playing: `state` (`play` / `pause` / `stop`), `title`, `series`, `season`, `episode`, `artist`, `album`, `cover`, `elapsed`, `duration` – and the values you can change: `seek`, `volume`, `mute`, `repeat`, `shuffle` |
-| `command` | buttons (`play`, `pause`, `playPause`, `stop`, `next`, `previous`, `forward`, `rewind`, `volumeUp`, `volumeDown`, `toggleMute`) and text fields to start something (`playTitle`, `playPlaylist`, `playAlbum`, `playArtist`, `playShuffled`) or to show a `message` |
+| `command` | buttons (`play`, `pause`, `playPause`, `stop`, `next`, `previous`, `forward`, `rewind`, `volumeUp`, `volumeDown`, `toggleMute`) and text fields to start something or to show a message |
 
-Below `jellyfin.0.server` you find the server version, whether an update or a restart is pending, how many devices are connected and playing, the list of all `playlists` and the button `refreshLibrary`.
+`jellyfin.0.server` shows the server version, whether an update or restart is pending, how many devices are connected and playing, the list of all playlists (`playlists`) and the button `refreshLibrary`.
 
 ## Everyday use
 
+### Start something
+
+Write the name into the matching field below `jellyfin.0.<device>.command`. Upper and lower case do not matter, the Jellyfin item id works as well.
+
+| You want … | Field | Example |
+|---|---|---|
+| a film, a series, an episode or a song | `playTitle` | `Home Alone` |
+| a playlist | `playPlaylist` | selection list – or write the name |
+| an album | `playAlbum` | `Thriller` |
+| all songs of an artist | `playArtist` | `Michael Jackson` |
+| any of these shuffled | `playShuffled` | name of a playlist, album, artist or series |
+
+- **Order:** playlists play the way you created them in Jellyfin, albums by track number, an artist album by album. A series starts with its first episode.
+- **`playTitle` finds everything** – albums, artists and playlists too. If a song has the same name as its album, it may pick the song. Use `playAlbum` then.
+- **`playShuffled` is not a switch:** the field starts the list once in random order. For the normal order, start again with `playPlaylist` or `playAlbum`.
+- **Choosing a playlist:** `playPlaylist` offers all playlists of your server as a list, so you can use it directly as a drop-down in VIS. A new playlist shows up in the list within 10 minutes; by its name you can start it right away.
+- The adapter sends the songs to the device itself. This is why it also works on devices without their own playlist function, e.g. speakers via DLNA. Very long lists are cut after 1000 songs.
+
+### While something is playing
+
+- **Buttons:** set `command.playPause`, `pause`, `play`, `stop`, `next`, `previous`, `forward`, `rewind` to `true`.
+- **Jump:** set `media.seek` to a percentage, e.g. `50` for the middle.
+- **Volume:** `media.volume` (percent), `media.mute` – or the buttons `volumeUp`, `volumeDown`, `toggleMute`.
+- **Repeat and shuffle:** `media.repeat` (`0` off, `1` all, `2` one) and `media.shuffle` for the current list. Both only work with apps that support it, mainly the browser.
+
 ### Automations
 
-- **Dim the light when a film starts:** react to `jellyfin.0.<device>.media.state` changing to `play` (and back to normal on `pause` / `stop`).
+- **Dim the lights when a film starts:** react to `jellyfin.0.<device>.media.state` = `play`, back to bright on `pause` / `stop`.
 - **Pause when the doorbell rings:** set `jellyfin.0.<device>.command.pause` to `true`.
-- **Message on the TV:** write the text into `jellyfin.0.<device>.command.message`.
-- **Start a film:** write its title into `jellyfin.0.<device>.command.playTitle`, e.g. `Home Alone`. A series starts with its first episode.
-
-### Music and playlists
-
-- **Start a playlist:** choose it in `jellyfin.0.<device>.command.playPlaylist`. The field offers all playlists of your server as a list, so you can use it directly as a drop-down in VIS. Writing the name also works.
-- **Start an album or artist:** write the name into `command.playAlbum` or `command.playArtist`. An album plays in its track order, an artist album by album. `playTitle` finds albums and artists as well – but if a song has the same name as the album, it may pick the song.
-- **Random order:** write the name of a playlist, album, artist or series into `command.playShuffled` – the field is not a switch, it starts the list once in random order. For what is already playing, switch `media.shuffle` on or off (browser; most other apps do not support it).
-- The adapter sends the songs of a playlist, album or artist to the device in the right order. This is why it also works on devices without their own playlist function, e.g. speakers connected via the Jellyfin DLNA plugin. Very long lists are cut after 1000 songs.
-- A new playlist appears in the drop-down within 10 minutes – by its name you can start it right away.
+- **Message on the TV:** write a text into `jellyfin.0.<device>.command.message`.
+- **Music in the morning:** write a playlist into `command.playShuffled` at a fixed time (example under [Scripts](#scripts)).
 
 ### Remote control in VIS
 
@@ -80,7 +97,7 @@ Most player widgets need the same few values. Use these states of your device:
 |---|---|
 | Status (playing / paused) | `media.state` |
 | Title / artist / album | `media.title`, `media.artist`, `media.album` |
-| Cover | `media.cover` (an image address that works without login) |
+| Cover | `media.cover` (image address that works without login) |
 | Position and length | `media.elapsed`, `media.duration` (seconds; the position counts on every second while playing) |
 | Progress bar / jump | `media.seek` (percent, write to jump) |
 | Buttons | `command.playPause`, `command.next`, `command.previous`, `command.stop` |
@@ -91,37 +108,48 @@ Most player widgets need the same few values. Use these states of your device:
 
 The adapter shows what the Jellyfin server reports and sends the commands to the app. What a device can do depends on the app:
 
-| Device | Accepts commands | Status | Volume value | Louder / quieter | Mute |
+| Device | Accepts commands | Status | Volume value | Volume up / down | Mute |
 |---|---|---|---|---|---|
 | Browser | ✔ | ✔ | ✔ | ✔ | ✔ |
-| TV app (Fire TV, NVIDIA SHIELD, Android TV) | ✔ | ✔ | ✘ only a small step | ✔ | ✔ (not when the sound goes to an AV receiver) |
+| TV app (Fire TV, NVIDIA SHIELD, Android TV) | ✔ | ✔ | ✘ only a small step | ✔ | ✔ (not if the sound goes through an AV receiver) |
 | iPad app | ✔ – a started film plays at once | ✔ | ✘ | ✘ | ✔ |
 | Android phone app, web player | ✔ – a started film waits until you tap play once | ✔ | ✘ | ✘ | ✔ |
 | Android phone app, integrated player (default) | ✘ | ✔ | – | – | – |
-| DLNA speakers (e.g. Sonos) via the Jellyfin DLNA plugin | ✔ | ✔ – Jellyfin does not notice the pause, the adapter shows it anyway (see below) | ✔ | not tested yet | partly |
+| Speakers and AV receivers via DLNA (e.g. Sonos, Denon) | ✔ | partly, see below | ✔ | not tested yet | partly |
 
-On the Android phone you switch to the web player in the app settings.
+On the Android phone switch to the web player in the app settings.
+
+### Speakers via DLNA
+
+Starting, playlists and volume work. The status has two gaps that come from Jellyfin – you can see them in the Jellyfin apps too:
+
+- **Pause:** Jellyfin does not notice when a DLNA device pauses and keeps counting the time. After a pause sent by the adapter, the adapter therefore shows `pause` itself and stops the time until you press play, stop, next / previous or start something new. A pause on the speaker itself or in its own app is not noticed by anyone.
+- **Title after "next":** on some devices (e.g. Denon) Jellyfin reports title and cover of the new song only late.
+
+If you always want to see the exact state of the device, use the manufacturer's adapter for the display as well (e.g. heos, denon or sonos). The Jellyfin adapter then stays for starting your music.
 
 ## Good to know
 
-- **One device, two connections:** the apps for phones, tablets and TVs register twice with the server (the app and its player). The adapter combines both into one device: you see what the player shows and the commands go to the app.
-- **A device shows "cannot be controlled"** (`info.remoteControl` = `false`) although the app is open: restart the app. If that does not help, log out in the app and log in again. Apps on phones and tablets only accept commands while they are in the foreground.
-- **A device shows "not connected":** the app is closed or the device is off. As soon as the app connects again, everything updates by itself.
-- **Commands are only sent when the app accepts them** at that moment. Otherwise you find a short note in the log.
-- **Messages:** TV apps hide a message with a display time after 2–3 seconds. In the browser a message without display time stays until it is closed.
-- **DLNA speakers (Sonos, Denon …):** Jellyfin does not notice when a DLNA device pauses and keeps counting the time – you can see this in the Jellyfin apps too. After a pause sent by the adapter, the adapter therefore shows `pause` itself until you press play, stop or start another title. A pause on the speaker itself or in its own app is not noticed by anyone. On some devices (e.g. Denon) Jellyfin updates title and cover only late after "next". If you always want to see the exact state of the device, use the manufacturer's adapter as well (e.g. heos, denon or sonos).
+- **One device, two connections:** the apps for phone, tablet and TV connect to the server twice (app and player). The adapter merges both into one device: you see what the player shows, and commands go to the app.
+- **Commands are only sent if the app accepts them right now.** Otherwise there is a short note in the log. Apps on phones and tablets only accept commands while they are in the foreground. After an app was opened, it can take up to a minute until `info.remoteControl` turns `true`.
+- **Messages:** TV apps hide a message with a display time after 2–3 seconds. In the browser a message without display time stays until you close it.
 - **Old devices are never deleted automatically**, so your scripts and VIS links survive when a device is off for a while. Delete devices you no longer use in the **Objects** tab. The option "Only show devices that can be controlled" also does not delete existing devices.
 
 ## Questions and problems
 
-| Message in the log | What to do |
+| Message in the log or state | What to do |
 |---|---|
 | The Jellyfin server rejected the API key | check the key or create a new one in the Jellyfin dashboard |
 | Jellyfin was not found at this address | check address and port – behind a reverse proxy also the path |
 | Cannot reach the Jellyfin server | is the server running and reachable from the ioBroker computer? The adapter keeps trying and connects by itself as soon as the server is back |
 | Jellyfin … is not supported | update the server to version 12 or newer |
+| … not sent – device does not accept … | the app does not accept commands right now: open it or bring it to the foreground |
+| nothing found for "…" | check the spelling. The search covers the libraries of the user signed in to the app |
+| "…" has no entries | the playlist is empty. After files were moved, Jellyfin gives them new ids – fill the playlist again |
+| device shows `remoteControl` = `false` although the app is open | wait a moment; if that does not help, restart the app or sign out and in again |
+| device shows `reachable` = `false` | the app is closed or the device is off. As soon as the app is connected again, everything updates by itself |
 
-**A value does not change although the device does what it should** (e.g. stays on `play` after pause): set the log level of the instance to *debug*. The log then shows a line `Jellyfin reports …` for every change – if the pause is missing there, the device does not report it to Jellyfin.
+**A value does not change although the device does what it should:** set the log level of the instance to *debug*. The log then shows a line `Jellyfin reports …` for every change with what Jellyfin reports. If, for example, the pause is missing there, it never reaches Jellyfin.
 
 Something else? Please open an [issue](https://github.com/Schimi1983/ioBroker.jellyfin/issues) with the log (log level *debug*) and tell us which Jellyfin app on which device.
 
@@ -172,6 +200,9 @@ on({ id: 'doorbell.0.ring', val: true }, () => setState(`${tv}.command.pause`, t
 // start a playlist in the morning, shuffled
 schedule('0 7 * * 1-5', () => setState(`${tv}.command.playShuffled`, 'Good morning'));
 
+// start an album
+setState(`${tv}.command.playAlbum`, 'Thriller');
+
 // message on all devices that can show messages
 sendTo('jellyfin.0', 'message', { text: 'Someone is at the door', header: 'Doorbell' });
 // message on one device (object id or part of the device name)
@@ -210,6 +241,7 @@ Jellyfin is a free software project. This adapter is not affiliated with or endo
 - (Schimi1983) Playlists keep their order: the adapter sends the songs of playlists, albums and artists itself (Jellyfin sorted them by name)
 - (Schimi1983) New `command.playAlbum` and `command.playArtist`; `command.playTitle` also finds artists
 - (Schimi1983) DLNA speakers (Sonos, Denon …): after a pause sent by the adapter the state shows `pause`, because Jellyfin does not notice it
+- (Schimi1983) README reworked: start something (table), while playing, DLNA speakers, more log messages explained
 - (Schimi1983) Update of @iobroker/testing to 6.3.4 (#12)
 - (Schimi1983) `media.shuffle` switches the random order of the current queue on and off (role `media.mode.shuffle`, only for apps that support it, e.g. the browser) (#9)
 
