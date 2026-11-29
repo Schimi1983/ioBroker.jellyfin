@@ -121,8 +121,16 @@ class MockJellyfin {
                 return json(200, this.sessions);
             }
             if (req.method === 'GET' && url.pathname === '/Items') {
+                if (url.searchParams.get('parentId') === 'album-1') {
+                    const tracks = [{ Id: 'track-1', Name: 'Zebra', Type: 'Audio' }, { Id: 'track-2', Name: 'Apple', Type: 'Audio' }];
+                    return json(200, { Items: tracks, TotalRecordCount: tracks.length });
+                }
                 const term = (url.searchParams.get('searchTerm') || '').toLowerCase();
-                const items = term.includes('family') ? [{ Id: 'series-1', Name: 'Test Family', Type: 'Series' }] : [];
+                const items = term.includes('family')
+                    ? [{ Id: 'series-1', Name: 'Test Family', Type: 'Series' }]
+                    : term.includes('greatest') && (url.searchParams.get('includeItemTypes') || '').includes('MusicAlbum')
+                      ? [{ Id: 'album-1', Name: 'Greatest Hits', Type: 'MusicAlbum' }]
+                      : [];
                 return json(200, { Items: items, TotalRecordCount: items.length });
             }
             const session = url.pathname.match(/^\/Sessions\/([^/]+)\//);

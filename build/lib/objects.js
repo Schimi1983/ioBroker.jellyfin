@@ -187,6 +187,24 @@ const DEVICE_STATES = [
     def: ""
   },
   {
+    id: "command.playAlbum",
+    name: "Play an album (name or id)",
+    type: "string",
+    role: "text",
+    read: true,
+    write: true,
+    def: ""
+  },
+  {
+    id: "command.playArtist",
+    name: "Play all songs of an artist (name or id)",
+    type: "string",
+    role: "text",
+    read: true,
+    write: true,
+    def: ""
+  },
+  {
     id: "command.playShuffled",
     name: "Play a playlist, album, artist or series in random order (name or id)",
     type: "string",

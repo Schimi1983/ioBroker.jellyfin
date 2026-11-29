@@ -42,7 +42,7 @@ Jedes Gerät hat drei Ordner:
 |---|---|
 | `info` | Name, App, Benutzer, ob es verbunden ist (`reachable`) und ob es gerade Befehle annimmt (`remoteControl`) |
 | `media` | was läuft: `state` (`play` / `pause` / `stop`), `title`, `series`, `season`, `episode`, `artist`, `album`, `cover`, `elapsed`, `duration` – und die Werte, die du ändern kannst: `seek`, `volume`, `mute`, `repeat`, `shuffle` |
-| `command` | Tasten (`play`, `pause`, `playPause`, `stop`, `next`, `previous`, `forward`, `rewind`, `volumeUp`, `volumeDown`, `toggleMute`) und Textfelder, um etwas zu starten (`playTitle`, `playPlaylist`, `playShuffled`) oder eine Meldung zu zeigen (`message`) |
+| `command` | Tasten (`play`, `pause`, `playPause`, `stop`, `next`, `previous`, `forward`, `rewind`, `volumeUp`, `volumeDown`, `toggleMute`) und Textfelder, um etwas zu starten (`playTitle`, `playPlaylist`, `playAlbum`, `playArtist`, `playShuffled`) oder eine Meldung zu zeigen (`message`) |
 
 Unter `jellyfin.0.server` stehen Server-Version, ob ein Update oder Neustart ansteht, wie viele Geräte verbunden sind und abspielen, die Liste aller Playlists (`playlists`) und die Taste `refreshLibrary`.
 
@@ -58,8 +58,9 @@ Unter `jellyfin.0.server` stehen Server-Version, ob ein Update oder Neustart ans
 ### Musik und Playlists
 
 - **Playlist starten:** in `jellyfin.0.<gerät>.command.playPlaylist` auswählen. Das Feld bietet alle Playlists deines Servers als Liste an – in VIS direkt als Auswahlfeld nutzbar. Den Namen hineinschreiben geht auch.
-- **Zufällige Reihenfolge:** Namen einer Playlist, eines Albums, Interpreten oder einer Serie in `command.playShuffled` schreiben. Für das, was gerade läuft, `media.shuffle` ein- oder ausschalten (Browser; die meisten anderen Apps können das nicht).
-- Die Titel der Liste schickt Jellyfin selbst an das Gerät. Deshalb klappt das auch bei Geräten ohne eigene Playlist-Funktion, z. B. Lautsprechern über das DLNA-Plugin von Jellyfin.
+- **Album oder Interpret starten:** Namen in `command.playAlbum` bzw. `command.playArtist` schreiben. Ein Album läuft in seiner Titel-Reihenfolge, ein Interpret Album für Album. `playTitle` findet Alben und Interpreten auch – heißt aber ein Lied genauso wie das Album, nimmt es vielleicht das Lied.
+- **Zufällige Reihenfolge:** Namen einer Playlist, eines Albums, Interpreten oder einer Serie in `command.playShuffled` schreiben – das Feld ist kein Schalter, sondern startet einmal gemischt. Für das, was gerade läuft, `media.shuffle` ein- oder ausschalten (Browser; die meisten anderen Apps können das nicht).
+- Der Adapter schickt die Titel einer Playlist, eines Albums oder Interpreten in der richtigen Reihenfolge an das Gerät. Deshalb klappt das auch bei Geräten ohne eigene Playlist-Funktion, z. B. Lautsprechern über das DLNA-Plugin von Jellyfin. Sehr lange Listen werden nach 1000 Titeln abgeschnitten.
 - Eine neue Playlist erscheint spätestens nach 10 Minuten in der Auswahl – über den Namen lässt sie sich sofort starten.
 
 ### Fernbedienung in VIS
@@ -88,7 +89,7 @@ Der Adapter zeigt, was der Jellyfin-Server meldet, und schickt die Befehle an di
 | iPad-App | ✔ – ein gestarteter Film läuft sofort | ✔ | ✘ | ✘ | ✔ |
 | Android-Handy-App, Web-Player | ✔ – ein gestarteter Film wartet, bis man einmal auf Play tippt | ✔ | ✘ | ✘ | ✔ |
 | Android-Handy-App, integrierter Player (Standard) | ✘ | ✔ | – | – | – |
-| DLNA-Lautsprecher (z. B. Sonos) über das DLNA-Plugin von Jellyfin | ✔ | teilweise – manche Lautsprecher melden Pause und Stumm nicht zurück | ✔ | noch nicht getestet | teilweise |
+| DLNA-Lautsprecher (z. B. Sonos) über das DLNA-Plugin von Jellyfin | ✔ | ✔ – Jellyfin bekommt die Pause nicht mit, der Adapter zeigt sie trotzdem an (siehe unten) | ✔ | noch nicht getestet | teilweise |
 
 Auf dem Android-Handy stellst du in den App-Einstellungen auf den Web-Player um.
 
@@ -99,6 +100,7 @@ Auf dem Android-Handy stellst du in den App-Einstellungen auf den Web-Player um.
 - **Ein Gerät steht auf „nicht verbunden“:** Die App ist geschlossen oder das Gerät aus. Sobald die App wieder verbunden ist, aktualisiert sich alles von selbst.
 - **Befehle werden nur gesendet, wenn die App sie gerade annimmt.** Sonst steht ein kurzer Hinweis im Log.
 - **Meldungen:** TV-Apps blenden eine Meldung mit Anzeigedauer nach 2–3 Sekunden aus. Im Browser bleibt eine Meldung ohne Anzeigedauer stehen, bis man sie schließt.
+- **DLNA-Lautsprecher (Sonos, Denon …):** Jellyfin merkt nicht, wenn ein DLNA-Gerät pausiert, und zählt die Zeit weiter – das sieht man auch in den Jellyfin-Apps. Nach einer Pause über den Adapter zeigt der Adapter deshalb selbst `pause` an, bis du wieder Play, Stopp oder einen anderen Titel startest. Pausierst du direkt am Lautsprecher oder in dessen App, bekommt das niemand mit. Bei manchen Geräten (z. B. Denon) aktualisiert Jellyfin Titel und Cover nach „Weiter“ erst spät. Willst du am Gerät immer den genauen Stand sehen, nimm zusätzlich den Adapter des Herstellers (z. B. heos, denon oder sonos).
 - **Alte Geräte werden nie automatisch gelöscht.** So bleiben Skripte und VIS-Verknüpfungen erhalten, wenn ein Gerät länger aus ist. Geräte, die du nicht mehr nutzt, löschst du im Reiter **Objekte**. Auch die Option „Nur steuerbare Geräte anzeigen“ löscht vorhandene Geräte nicht.
 
 ## Fragen und Probleme
@@ -138,9 +140,11 @@ Etwas anderes? Bitte ein [Issue](https://github.com/Schimi1983/ioBroker.jellyfin
 | `media.shuffle` | boolean | lesen/schreiben | zufällige Reihenfolge der laufenden Warteschlange an/aus (nur gefüllt, wenn die App das unterstützt, z. B. der Browser) |
 | `media.itemId` | string | lesen | Jellyfin-ID des aktuellen Titels |
 | `command.*` | boolean | schreiben | Tasten |
-| `command.playTitle` | string | lesen/schreiben | Titel (Suche, exakte Treffer zuerst; findet auch Playlists) oder Jellyfin-ID |
+| `command.playTitle` | string | lesen/schreiben | Titel (Suche, exakte Treffer zuerst; findet auch Playlists, Alben und Interpreten) oder Jellyfin-ID |
 | `command.playPlaylist` | string | lesen/schreiben | Name oder ID einer Playlist; die Werteliste enthält die Playlists aller Benutzer, alle 10 Minuten aktualisiert |
-| `command.playShuffled` | string | lesen/schreiben | Name oder ID einer Playlist, eines Albums, Interpreten oder einer Serie – vom Server gemischt |
+| `command.playAlbum` | string | lesen/schreiben | Name oder ID eines Albums, Titel in Album-Reihenfolge |
+| `command.playArtist` | string | lesen/schreiben | Name oder ID eines Interpreten, alle Lieder nach Album und Titelnummer |
+| `command.playShuffled` | string | lesen/schreiben | Name oder ID einer Playlist, eines Albums, Interpreten oder einer Serie – in zufälliger Reihenfolge |
 | `command.message` | string | lesen/schreiben | Text oder JSON `{"text":"…","header":"…","timeoutMs":5000}` |
 | `command.generalCommand` | string | lesen/schreiben | beliebiger Jellyfin-Befehl, z. B. `GoHome` oder `{"Name":"SetVolume","Arguments":{"Volume":"30"}}` |
 

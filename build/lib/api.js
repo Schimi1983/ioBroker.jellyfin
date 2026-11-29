@@ -20,12 +20,16 @@ var api_exports = {};
 __export(api_exports, {
   JellyfinApi: () => JellyfinApi,
   JellyfinHttpError: () => JellyfinHttpError,
+  MAX_IDS_PER_REQUEST: () => MAX_IDS_PER_REQUEST,
+  MAX_QUEUE: () => MAX_QUEUE,
   SEARCH_TYPES: () => SEARCH_TYPES,
   SHUFFLE_TYPES: () => SHUFFLE_TYPES,
   normalizeBaseUrl: () => normalizeBaseUrl
 });
 module.exports = __toCommonJS(api_exports);
-const SEARCH_TYPES = "Movie,Series,Episode,Audio,MusicAlbum,MusicVideo,Video,Playlist";
+const SEARCH_TYPES = "Movie,Series,Episode,Audio,MusicAlbum,MusicArtist,MusicVideo,Video,Playlist";
+const MAX_IDS_PER_REQUEST = 200;
+const MAX_QUEUE = 1e3;
 const SHUFFLE_TYPES = "Playlist,MusicAlbum,MusicArtist,Series,Season,BoxSet";
 class JellyfinHttpError extends Error {
   /**
@@ -233,19 +237,57 @@ class JellyfinApi {
     const res = await this.request("GET", `/Items?${q.toString()}`);
     return (_a = res == null ? void 0 : res.Items) != null ? _a : [];
   }
-  // @KI_HINWEIS: the server expands playlists, albums, artists and series to their entries itself
-  //     (SessionManager.SendPlayCommand) and shuffles them for `PlayShuffle` - this also works for clients
-  //     without a shuffle function of their own, e.g. DLNA renderers.
+  // @KI_HINWEIS: the server expands an item id to its entries itself (SessionManager.SendPlayCommand), but sorts
+  //     them by name - a playlist loses its order (tested with Jellyfin 12.4). Playlists, albums and artists are
+  //     therefore expanded by the adapter (see entryIds), series and seasons are still left to the server.
   /**
-   * POST /Sessions/{id}/Playing – starts playback of items on a client ("PlayNow" or "PlayShuffle").
+   * POST /Sessions/{id}/Playing – sends items to a client.
    *
    * @param sessionId - Jellyfin session id
-   * @param itemIds - ids of the items to play
-   * @param shuffle - play in random order
+   * @param itemIds - ids of the items to play (keep below MAX_IDS_PER_REQUEST, the server rejects long URLs)
+   * @param command - `PlayNow` replaces the queue, `PlayShuffle` replaces it in random order, `PlayLast` appends
    */
-  async playNow(sessionId, itemIds, shuffle = false) {
-    const q = new URLSearchParams({ playCommand: shuffle ? "PlayShuffle" : "PlayNow", itemIds: itemIds.join(",") });
+  async play(sessionId, itemIds, command = "PlayNow") {
+    const q = new URLSearchParams({ playCommand: command, itemIds: itemIds.join(",") });
     await this.request("POST", `/Sessions/${encodeURIComponent(sessionId)}/Playing?${q.toString()}`);
+  }
+  /**
+   * Ids of the entries of a playlist, album or artist in playing order; other items are returned unchanged.
+   *
+   * @param item - item found for a play command
+   * @param userId - user of the session (library permissions of this user apply)
+   * @returns ids in playing order, `[item.Id]` for single items and series, empty for an empty playlist
+   */
+  async entryIds(item, userId) {
+    var _a;
+    let path;
+    const q = new URLSearchParams({ fields: "ParentId", limit: String(MAX_QUEUE) });
+    if (userId) {
+      q.set("userId", userId);
+    }
+    switch (item.Type) {
+      case "Playlist":
+        path = `/Playlists/${encodeURIComponent(item.Id)}/Items`;
+        break;
+      case "MusicAlbum":
+        path = "/Items";
+        q.set("parentId", item.Id);
+        q.set("recursive", "true");
+        q.set("includeItemTypes", "Audio");
+        q.set("sortBy", "ParentIndexNumber,IndexNumber,SortName");
+        break;
+      case "MusicArtist":
+        path = "/Items";
+        q.set("artistIds", item.Id);
+        q.set("recursive", "true");
+        q.set("includeItemTypes", "Audio");
+        q.set("sortBy", "ProductionYear,Album,ParentIndexNumber,IndexNumber,SortName");
+        break;
+      default:
+        return [item.Id];
+    }
+    const res = await this.request("GET", `${path}?${q.toString()}`);
+    return ((_a = res == null ? void 0 : res.Items) != null ? _a : []).map((i) => i.Id).filter((id) => !!id);
   }
   /** POST /Library/Refresh – starts a library scan (returns immediately). */
   async refreshLibrary() {
@@ -256,6 +298,8 @@ class JellyfinApi {
 0 && (module.exports = {
   JellyfinApi,
   JellyfinHttpError,
+  MAX_IDS_PER_REQUEST,
+  MAX_QUEUE,
   SEARCH_TYPES,
   SHUFFLE_TYPES,
   normalizeBaseUrl

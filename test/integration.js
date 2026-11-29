@@ -101,6 +101,18 @@ tests.integration(path.join(__dirname, '..'), {
                 expect(req.query.itemIds).to.equal('series-1');
             });
 
+            it('plays the songs of an album in album order', async function () {
+                this.timeout(60000);
+                await harness.states.setStateAsync(`${NS}.${IPAD}.command.playAlbum`, { val: 'Greatest Hits', ack: false });
+                const req = await waitFor(
+                    () => mock.find('POST', '/Sessions/sess-ipad-app/Playing').find(r => r.query.itemIds !== 'series-1'),
+                    30000,
+                    'PlayNow album',
+                );
+                expect(req.query.playCommand).to.equal('PlayNow');
+                expect(req.query.itemIds).to.equal('track-1,track-2');
+            });
+
             it('shows a message', async function () {
                 this.timeout(60000);
                 await harness.states.setStateAsync(`${NS}.${IPAD}.command.message`, {

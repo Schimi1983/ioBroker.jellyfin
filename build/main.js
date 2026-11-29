@@ -30,6 +30,8 @@ var import_names = require("./lib/names");
 var import_commands = require("./lib/commands");
 var import_session = require("./lib/session");
 var import_progress = require("./lib/progress");
+var import_pausehold = require("./lib/pausehold");
+var import_queue = require("./lib/queue");
 const OWN_DEVICE_PREFIX = "ioBroker-";
 const MIN_SERVER_MAJOR = 12;
 const RECONNECT_MIN_MS = 5e3;
@@ -45,6 +47,12 @@ const PLAYSTATE_BUTTONS = {
   "command.previous": "PreviousTrack",
   "command.forward": "FastForward",
   "command.rewind": "Rewind"
+};
+const PLAY_TYPES = {
+  "command.playPlaylist": "Playlist",
+  "command.playAlbum": "MusicAlbum",
+  "command.playArtist": "MusicArtist",
+  "command.playShuffled": import_api.SHUFFLE_TYPES
 };
 const GENERAL_BUTTONS = {
   "command.volumeUp": "VolumeUp",
@@ -84,6 +92,8 @@ class Jellyfin extends utils.Adapter {
   pendingSessions = null;
   /** Playback position per playing device (counted on between the server reports). */
   progress = /* @__PURE__ */ new Map();
+  /** Pauses shown by the adapter for DLNA devices, see pausehold.ts */
+  pauseHolds = /* @__PURE__ */ new Map();
   progressTimer;
   /** Last logged report summary per device (debug log only when it changes). */
   lastReport = /* @__PURE__ */ new Map();
@@ -467,8 +477,18 @@ class Jellyfin extends utils.Adapter {
           this.log.debug(`${this.deviceName(id, s)}: Jellyfin reports ${summary}`);
         }
       }
-      const values = (0, import_session.sessionValues)(s, opts);
-      const progress = (0, import_progress.updateProgress)(this.progress.get(id), s, now);
+      let view = s;
+      const hold = this.pauseHolds.get(id);
+      if (hold) {
+        const held = (0, import_pausehold.applyPauseHold)(s, hold);
+        if (held) {
+          view = held;
+        } else {
+          this.pauseHolds.delete(id);
+        }
+      }
+      const values = (0, import_session.sessionValues)(view, opts);
+      const progress = (0, import_progress.updateProgress)(this.progress.get(id), view, now);
       if (progress) {
         this.progress.set(id, progress);
         Object.assign(values, (0, import_progress.progressValues)(progress, now));
@@ -482,6 +502,11 @@ class Jellyfin extends utils.Adapter {
     for (const id of this.progress.keys()) {
       if (!current.has(id)) {
         this.progress.delete(id);
+      }
+    }
+    for (const id of this.pauseHolds.keys()) {
+      if (!current.has(id)) {
+        this.pauseHolds.delete(id);
       }
     }
     this.updateProgressTimer();
@@ -664,7 +689,9 @@ class Jellyfin extends utils.Adapter {
     if (key in PLAYSTATE_BUTTONS) {
       const cmd = PLAYSTATE_BUTTONS[key];
       if (this.allowed(device, s, cmd, { type: "playstate" })) {
-        await this.run(id, cmd, () => api.playstate(s.Id, cmd), true);
+        if (await this.run(id, cmd, () => api.playstate(s.Id, cmd), true)) {
+          await this.updatePauseHold(device, s, cmd);
+        }
       }
       return;
     }
@@ -748,6 +775,8 @@ class Jellyfin extends utils.Adapter {
       }
       case "command.playTitle":
       case "command.playPlaylist":
+      case "command.playAlbum":
+      case "command.playArtist":
       case "command.playShuffled": {
         const term = typeof state.val === "string" ? state.val.trim() : "";
         if (!term) {
@@ -764,10 +793,17 @@ class Jellyfin extends utils.Adapter {
               if (!item) {
                 throw new Error(`nothing found for "${term}"`);
               }
+              const steps = (0, import_queue.playSteps)(await api.entryIds(item, s.UserId), shuffle);
+              if (steps.length === 0) {
+                throw new Error(`"${itemLabel(item)}" has no entries`);
+              }
               this.log.info(
                 `${this.deviceName(device, s)}: playing "${itemLabel(item)}"${shuffle ? " in random order" : ""}`
               );
-              await api.playNow(s.Id, [item.Id], shuffle);
+              this.pauseHolds.delete(device);
+              for (const step of steps) {
+                await api.play(s.Id, step.ids, step.command);
+              }
             },
             state.val
           );
@@ -898,14 +934,35 @@ class Jellyfin extends utils.Adapter {
     if (/^[0-9a-f]{32}$/i.test(term)) {
       return { Id: term, Name: term };
     }
-    if (key !== "command.playTitle") {
+    if (key === "command.playPlaylist" || key === "command.playShuffled") {
       const playlist = (0, import_playlists.findPlaylist)(this.playlists, term);
       if (playlist) {
         return { Id: playlist.id, Name: playlist.name, Type: "Playlist" };
       }
     }
-    const types = key === "command.playPlaylist" ? "Playlist" : key === "command.playShuffled" ? import_api.SHUFFLE_TYPES : void 0;
-    return (_a = this.api) == null ? void 0 : _a.findItem(term, userId, types);
+    return (_a = this.api) == null ? void 0 : _a.findItem(term, userId, PLAY_TYPES[key]);
+  }
+  /**
+   * Shows or ends the adapter's own pause of a DLNA device after a playback command (see pausehold.ts).
+   *
+   * @param device - device object id
+   * @param s - session before the command
+   * @param cmd - command that was sent successfully
+   */
+  async updatePauseHold(device, s, cmd) {
+    const prev = this.pauseHolds.get(device);
+    const p = this.progress.get(device);
+    const ticks = Math.round((p ? (0, import_progress.elapsedAt)(p, Date.now()) : 0) * import_session.TICKS_PER_SECOND);
+    const next = (0, import_pausehold.holdAfterCommand)(cmd, s, prev, ticks);
+    if (next === prev) {
+      return;
+    }
+    if (next) {
+      this.pauseHolds.set(device, next);
+    } else {
+      this.pauseHolds.delete(device);
+    }
+    await this.reloadSessions();
   }
   /**
    * Readable device name for log messages.

@@ -51,7 +51,7 @@ Each device has three folders:
 |---|---|
 | `info` | name, app, user, whether it is connected (`reachable`) and whether it accepts commands right now (`remoteControl`) |
 | `media` | what is playing: `state` (`play` / `pause` / `stop`), `title`, `series`, `season`, `episode`, `artist`, `album`, `cover`, `elapsed`, `duration` – and the values you can change: `seek`, `volume`, `mute`, `repeat`, `shuffle` |
-| `command` | buttons (`play`, `pause`, `playPause`, `stop`, `next`, `previous`, `forward`, `rewind`, `volumeUp`, `volumeDown`, `toggleMute`) and text fields to start something (`playTitle`, `playPlaylist`, `playShuffled`) or to show a `message` |
+| `command` | buttons (`play`, `pause`, `playPause`, `stop`, `next`, `previous`, `forward`, `rewind`, `volumeUp`, `volumeDown`, `toggleMute`) and text fields to start something (`playTitle`, `playPlaylist`, `playAlbum`, `playArtist`, `playShuffled`) or to show a `message` |
 
 Below `jellyfin.0.server` you find the server version, whether an update or a restart is pending, how many devices are connected and playing, the list of all `playlists` and the button `refreshLibrary`.
 
@@ -67,8 +67,9 @@ Below `jellyfin.0.server` you find the server version, whether an update or a re
 ### Music and playlists
 
 - **Start a playlist:** choose it in `jellyfin.0.<device>.command.playPlaylist`. The field offers all playlists of your server as a list, so you can use it directly as a drop-down in VIS. Writing the name also works.
-- **Random order:** write the name of a playlist, album, artist or series into `command.playShuffled`. For what is already playing, switch `media.shuffle` on or off (browser; most other apps do not support it).
-- Jellyfin itself sends the songs of the list to the device. This is why it also works on devices without their own playlist function, e.g. speakers connected via the Jellyfin DLNA plugin.
+- **Start an album or artist:** write the name into `command.playAlbum` or `command.playArtist`. An album plays in its track order, an artist album by album. `playTitle` finds albums and artists as well – but if a song has the same name as the album, it may pick the song.
+- **Random order:** write the name of a playlist, album, artist or series into `command.playShuffled` – the field is not a switch, it starts the list once in random order. For what is already playing, switch `media.shuffle` on or off (browser; most other apps do not support it).
+- The adapter sends the songs of a playlist, album or artist to the device in the right order. This is why it also works on devices without their own playlist function, e.g. speakers connected via the Jellyfin DLNA plugin. Very long lists are cut after 1000 songs.
 - A new playlist appears in the drop-down within 10 minutes – by its name you can start it right away.
 
 ### Remote control in VIS
@@ -97,7 +98,7 @@ The adapter shows what the Jellyfin server reports and sends the commands to the
 | iPad app | ✔ – a started film plays at once | ✔ | ✘ | ✘ | ✔ |
 | Android phone app, web player | ✔ – a started film waits until you tap play once | ✔ | ✘ | ✘ | ✔ |
 | Android phone app, integrated player (default) | ✘ | ✔ | – | – | – |
-| DLNA speakers (e.g. Sonos) via the Jellyfin DLNA plugin | ✔ | partly – some speakers do not report pause and mute back | ✔ | not tested yet | partly |
+| DLNA speakers (e.g. Sonos) via the Jellyfin DLNA plugin | ✔ | ✔ – Jellyfin does not notice the pause, the adapter shows it anyway (see below) | ✔ | not tested yet | partly |
 
 On the Android phone you switch to the web player in the app settings.
 
@@ -108,6 +109,7 @@ On the Android phone you switch to the web player in the app settings.
 - **A device shows "not connected":** the app is closed or the device is off. As soon as the app connects again, everything updates by itself.
 - **Commands are only sent when the app accepts them** at that moment. Otherwise you find a short note in the log.
 - **Messages:** TV apps hide a message with a display time after 2–3 seconds. In the browser a message without display time stays until it is closed.
+- **DLNA speakers (Sonos, Denon …):** Jellyfin does not notice when a DLNA device pauses and keeps counting the time – you can see this in the Jellyfin apps too. After a pause sent by the adapter, the adapter therefore shows `pause` itself until you press play, stop or start another title. A pause on the speaker itself or in its own app is not noticed by anyone. On some devices (e.g. Denon) Jellyfin updates title and cover only late after "next". If you always want to see the exact state of the device, use the manufacturer's adapter as well (e.g. heos, denon or sonos).
 - **Old devices are never deleted automatically**, so your scripts and VIS links survive when a device is off for a while. Delete devices you no longer use in the **Objects** tab. The option "Only show devices that can be controlled" also does not delete existing devices.
 
 ## Questions and problems
@@ -147,9 +149,11 @@ Something else? Please open an [issue](https://github.com/Schimi1983/ioBroker.je
 | `media.shuffle` | boolean | read/write | random order of the current queue on/off (only filled if the app supports it, e.g. the browser) |
 | `media.itemId` | string | read | Jellyfin id of the current item |
 | `command.*` | boolean | write | buttons |
-| `command.playTitle` | string | read/write | title (search, exact match preferred; also finds playlists) or Jellyfin item id |
+| `command.playTitle` | string | read/write | title (search, exact match preferred; also finds playlists, albums and artists) or Jellyfin item id |
 | `command.playPlaylist` | string | read/write | name or id of a playlist; the value list contains all playlists of all users, refreshed every 10 minutes |
-| `command.playShuffled` | string | read/write | name or id of a playlist, album, artist or series – shuffled by the server |
+| `command.playAlbum` | string | read/write | name or id of an album, songs in album order |
+| `command.playArtist` | string | read/write | name or id of an artist, all songs by album and track number |
+| `command.playShuffled` | string | read/write | name or id of a playlist, album, artist or series – in random order |
 | `command.message` | string | read/write | text or JSON `{"text":"…","header":"…","timeoutMs":5000}` |
 | `command.generalCommand` | string | read/write | any Jellyfin command, e.g. `GoHome` or `{"Name":"SetVolume","Arguments":{"Volume":"30"}}` |
 
@@ -203,6 +207,10 @@ Jellyfin is a free software project. This adapter is not affiliated with or endo
 -->
 ### **WORK IN PROGRESS**
 
+- (Schimi1983) Playlists keep their order: the adapter sends the songs of playlists, albums and artists itself (Jellyfin sorted them by name)
+- (Schimi1983) New `command.playAlbum` and `command.playArtist`; `command.playTitle` also finds artists
+- (Schimi1983) DLNA speakers (Sonos, Denon …): after a pause sent by the adapter the state shows `pause`, because Jellyfin does not notice it
+- (Schimi1983) Update of @iobroker/testing to 6.3.4 (#12)
 - (Schimi1983) `media.shuffle` switches the random order of the current queue on and off (role `media.mode.shuffle`, only for apps that support it, e.g. the browser) (#9)
 
 ### 0.2.0 (2026-11-28)

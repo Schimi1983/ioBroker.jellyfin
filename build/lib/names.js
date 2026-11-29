@@ -493,6 +493,32 @@ const LIST = [
     "\u64AD\u653E\u64AD\u653E\u5217\u8868\uFF08\u540D\u79F0\u6216 ID\uFF09"
   ),
   t(
+    "Play an album (name or id)",
+    "Album abspielen (Name oder ID)",
+    "\u0412\u043E\u0441\u043F\u0440\u043E\u0438\u0437\u0432\u0435\u0441\u0442\u0438 \u0430\u043B\u044C\u0431\u043E\u043C (\u043D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u0438\u043B\u0438 ID)",
+    "Reproduzir um \xE1lbum (nome ou ID)",
+    "Een album afspelen (naam of id)",
+    "Lire un album (nom ou ID)",
+    "Riproduci un album (nome o ID)",
+    "Reproducir un \xE1lbum (nombre o ID)",
+    "Odtw\xF3rz album (nazwa lub ID)",
+    "\u0412\u0456\u0434\u0442\u0432\u043E\u0440\u0438\u0442\u0438 \u0430\u043B\u044C\u0431\u043E\u043C (\u043D\u0430\u0437\u0432\u0430 \u0430\u0431\u043E ID)",
+    "\u64AD\u653E\u4E13\u8F91\uFF08\u540D\u79F0\u6216 ID\uFF09"
+  ),
+  t(
+    "Play all songs of an artist (name or id)",
+    "Alle Lieder eines Interpreten abspielen (Name oder ID)",
+    "\u0412\u043E\u0441\u043F\u0440\u043E\u0438\u0437\u0432\u0435\u0441\u0442\u0438 \u0432\u0441\u0435 \u043F\u0435\u0441\u043D\u0438 \u0438\u0441\u043F\u043E\u043B\u043D\u0438\u0442\u0435\u043B\u044F (\u0438\u043C\u044F \u0438\u043B\u0438 ID)",
+    "Reproduzir todas as m\xFAsicas de um artista (nome ou ID)",
+    "Alle nummers van een artiest afspelen (naam of id)",
+    "Lire toutes les chansons d\u2019un artiste (nom ou ID)",
+    "Riproduci tutti i brani di un artista (nome o ID)",
+    "Reproducir todas las canciones de un artista (nombre o ID)",
+    "Odtw\xF3rz wszystkie utwory wykonawcy (nazwa lub ID)",
+    "\u0412\u0456\u0434\u0442\u0432\u043E\u0440\u0438\u0442\u0438 \u0432\u0441\u0456 \u043F\u0456\u0441\u043D\u0456 \u0432\u0438\u043A\u043E\u043D\u0430\u0432\u0446\u044F (\u0456\u043C\u2019\u044F \u0430\u0431\u043E ID)",
+    "\u64AD\u653E\u67D0\u4F4D\u827A\u4EBA\u7684\u5168\u90E8\u6B4C\u66F2\uFF08\u540D\u79F0\u6216 ID\uFF09"
+  ),
+  t(
     "Play a playlist, album, artist or series in random order (name or id)",
     "Playlist, Album, Interpret oder Serie in zuf\xE4lliger Reihenfolge abspielen (Name oder ID)",
     "\u0412\u043E\u0441\u043F\u0440\u043E\u0438\u0437\u0432\u0435\u0441\u0442\u0438 \u043F\u043B\u0435\u0439\u043B\u0438\u0441\u0442, \u0430\u043B\u044C\u0431\u043E\u043C, \u0438\u0441\u043F\u043E\u043B\u043D\u0438\u0442\u0435\u043B\u044F \u0438\u043B\u0438 \u0441\u0435\u0440\u0438\u0430\u043B \u0432 \u0441\u043B\u0443\u0447\u0430\u0439\u043D\u043E\u043C \u043F\u043E\u0440\u044F\u0434\u043A\u0435 (\u043D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u0438\u043B\u0438 ID)",
