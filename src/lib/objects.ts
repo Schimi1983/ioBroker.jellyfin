@@ -170,6 +170,7 @@ export const DEVICE_STATES: StateDef[] = [
         max: 2,
         states: REPEAT_STATES,
     },
+    { id: 'media.shuffle', name: 'Shuffle', type: 'boolean', role: 'media.mode.shuffle', read: true, write: true },
 
     // commands
     button('command.play', 'Play', 'button.play'),

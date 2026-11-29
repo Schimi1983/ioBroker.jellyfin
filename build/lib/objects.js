@@ -155,6 +155,7 @@ const DEVICE_STATES = [
     max: 2,
     states: REPEAT_STATES
   },
+  { id: "media.shuffle", name: "Shuffle", type: "boolean", role: "media.mode.shuffle", read: true, write: true },
   // commands
   button("command.play", "Play", "button.play"),
   button("command.pause", "Pause", "button.pause"),

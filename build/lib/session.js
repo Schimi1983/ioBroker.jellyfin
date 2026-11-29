@@ -82,7 +82,7 @@ function reportSummary(s) {
   return parts.join(", ");
 }
 function sessionValues(s, opts) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o;
   const v = {};
   const item = (_a = s.NowPlayingItem) != null ? _a : void 0;
   const ps = (_b = s.PlayState) != null ? _b : {};
@@ -140,7 +140,10 @@ function sessionValues(s, opts) {
     v["media.volume"] = ps.VolumeLevel;
     v["media.mute"] = ps.IsMuted === true;
   }
-  if (ps.RepeatMode && ((_n = s.SupportedCommands) == null ? void 0 : _n.includes("SetRepeatMode"))) {
+  if (ps.PlaybackOrder && ((_n = s.SupportedCommands) == null ? void 0 : _n.includes("SetShuffleQueue"))) {
+    v["media.shuffle"] = ps.PlaybackOrder === "Shuffle";
+  }
+  if (ps.RepeatMode && ((_o = s.SupportedCommands) == null ? void 0 : _o.includes("SetRepeatMode"))) {
     v["media.repeat"] = Math.max(0, import_objects.REPEAT_MODES.indexOf(ps.RepeatMode));
   }
   return v;

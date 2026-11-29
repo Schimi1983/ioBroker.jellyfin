@@ -158,6 +158,11 @@ export function sessionValues(s: SessionInfo, opts: MappingOptions): Record<stri
         v['media.volume'] = ps.VolumeLevel as number;
         v['media.mute'] = ps.IsMuted === true;
     }
+    // @KI_HINWEIS: the web client reports `PlaybackOrder` and accepts `SetShuffleQueue`; clients without the
+    //     command (TV apps, DLNA) leave the state empty instead of showing a value that cannot be changed.
+    if (ps.PlaybackOrder && s.SupportedCommands?.includes('SetShuffleQueue')) {
+        v['media.shuffle'] = ps.PlaybackOrder === 'Shuffle';
+    }
     if (ps.RepeatMode && s.SupportedCommands?.includes('SetRepeatMode')) {
         v['media.repeat'] = Math.max(0, REPEAT_MODES.indexOf(ps.RepeatMode));
     }

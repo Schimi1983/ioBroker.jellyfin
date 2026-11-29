@@ -41,7 +41,7 @@ Jedes Gerät hat drei Ordner:
 | Ordner | Inhalt |
 |---|---|
 | `info` | Name, App, Benutzer, ob es verbunden ist (`reachable`) und ob es gerade Befehle annimmt (`remoteControl`) |
-| `media` | was läuft: `state` (`play` / `pause` / `stop`), `title`, `series`, `season`, `episode`, `artist`, `album`, `cover`, `elapsed`, `duration` – und die Werte, die du ändern kannst: `seek`, `volume`, `mute`, `repeat` |
+| `media` | was läuft: `state` (`play` / `pause` / `stop`), `title`, `series`, `season`, `episode`, `artist`, `album`, `cover`, `elapsed`, `duration` – und die Werte, die du ändern kannst: `seek`, `volume`, `mute`, `repeat`, `shuffle` |
 | `command` | Tasten (`play`, `pause`, `playPause`, `stop`, `next`, `previous`, `forward`, `rewind`, `volumeUp`, `volumeDown`, `toggleMute`) und Textfelder, um etwas zu starten (`playTitle`, `playPlaylist`, `playShuffled`) oder eine Meldung zu zeigen (`message`) |
 
 Unter `jellyfin.0.server` stehen Server-Version, ob ein Update oder Neustart ansteht, wie viele Geräte verbunden sind und abspielen, die Liste aller Playlists (`playlists`) und die Taste `refreshLibrary`.
@@ -58,7 +58,7 @@ Unter `jellyfin.0.server` stehen Server-Version, ob ein Update oder Neustart ans
 ### Musik und Playlists
 
 - **Playlist starten:** in `jellyfin.0.<gerät>.command.playPlaylist` auswählen. Das Feld bietet alle Playlists deines Servers als Liste an – in VIS direkt als Auswahlfeld nutzbar. Den Namen hineinschreiben geht auch.
-- **Zufällige Reihenfolge:** Namen einer Playlist, eines Albums, Interpreten oder einer Serie in `command.playShuffled` schreiben.
+- **Zufällige Reihenfolge:** Namen einer Playlist, eines Albums, Interpreten oder einer Serie in `command.playShuffled` schreiben. Für das, was gerade läuft, `media.shuffle` ein- oder ausschalten (Browser; die meisten anderen Apps können das nicht).
 - Die Titel der Liste schickt Jellyfin selbst an das Gerät. Deshalb klappt das auch bei Geräten ohne eigene Playlist-Funktion, z. B. Lautsprechern über das DLNA-Plugin von Jellyfin.
 - Eine neue Playlist erscheint spätestens nach 10 Minuten in der Auswahl – über den Namen lässt sie sich sofort starten.
 
@@ -135,6 +135,7 @@ Etwas anderes? Bitte ein [Issue](https://github.com/Schimi1983/ioBroker.jellyfin
 | `media.volume` | number (%) | lesen/schreiben | Lautstärke (nur gefüllt, wenn die App ihre Lautstärke meldet) |
 | `media.mute` | boolean | lesen/schreiben | stumm (nur gefüllt, wenn die App ihre Lautstärke meldet) |
 | `media.repeat` | number | lesen/schreiben | `0` aus, `1` alle, `2` einen (nur gefüllt, wenn die App das unterstützt) |
+| `media.shuffle` | boolean | lesen/schreiben | zufällige Reihenfolge der laufenden Warteschlange an/aus (nur gefüllt, wenn die App das unterstützt, z. B. der Browser) |
 | `media.itemId` | string | lesen | Jellyfin-ID des aktuellen Titels |
 | `command.*` | boolean | schreiben | Tasten |
 | `command.playTitle` | string | lesen/schreiben | Titel (Suche, exakte Treffer zuerst; findet auch Playlists) oder Jellyfin-ID |

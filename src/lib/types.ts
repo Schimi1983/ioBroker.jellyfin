@@ -42,6 +42,8 @@ export interface PlayState {
     IsMuted?: boolean;
     VolumeLevel?: number;
     RepeatMode?: RepeatMode;
+    /** `Default` or `Shuffle` (only reported by clients that support `SetShuffleQueue`) */
+    PlaybackOrder?: string;
     CanSeek?: boolean;
 }
 

@@ -333,6 +333,19 @@ const LIST: TranslatedName[] = [
         'Повтор',
         '重复',
     ),
+    t(
+        'Shuffle',
+        'Zufällige Reihenfolge',
+        'Случайный порядок',
+        'Ordem aleatória',
+        'Willekeurige volgorde',
+        'Lecture aléatoire',
+        'Riproduzione casuale',
+        'Orden aleatorio',
+        'Losowa kolejność',
+        'Випадковий порядок',
+        '随机播放',
+    ),
     // commands
     t(
         'Play',

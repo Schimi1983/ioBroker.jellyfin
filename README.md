@@ -50,7 +50,7 @@ Each device has three folders:
 | Folder | What is in it |
 |---|---|
 | `info` | name, app, user, whether it is connected (`reachable`) and whether it accepts commands right now (`remoteControl`) |
-| `media` | what is playing: `state` (`play` / `pause` / `stop`), `title`, `series`, `season`, `episode`, `artist`, `album`, `cover`, `elapsed`, `duration` – and the values you can change: `seek`, `volume`, `mute`, `repeat` |
+| `media` | what is playing: `state` (`play` / `pause` / `stop`), `title`, `series`, `season`, `episode`, `artist`, `album`, `cover`, `elapsed`, `duration` – and the values you can change: `seek`, `volume`, `mute`, `repeat`, `shuffle` |
 | `command` | buttons (`play`, `pause`, `playPause`, `stop`, `next`, `previous`, `forward`, `rewind`, `volumeUp`, `volumeDown`, `toggleMute`) and text fields to start something (`playTitle`, `playPlaylist`, `playShuffled`) or to show a `message` |
 
 Below `jellyfin.0.server` you find the server version, whether an update or a restart is pending, how many devices are connected and playing, the list of all `playlists` and the button `refreshLibrary`.
@@ -67,7 +67,7 @@ Below `jellyfin.0.server` you find the server version, whether an update or a re
 ### Music and playlists
 
 - **Start a playlist:** choose it in `jellyfin.0.<device>.command.playPlaylist`. The field offers all playlists of your server as a list, so you can use it directly as a drop-down in VIS. Writing the name also works.
-- **Random order:** write the name of a playlist, album, artist or series into `command.playShuffled`.
+- **Random order:** write the name of a playlist, album, artist or series into `command.playShuffled`. For what is already playing, switch `media.shuffle` on or off (browser; most other apps do not support it).
 - Jellyfin itself sends the songs of the list to the device. This is why it also works on devices without their own playlist function, e.g. speakers connected via the Jellyfin DLNA plugin.
 - A new playlist appears in the drop-down within 10 minutes – by its name you can start it right away.
 
@@ -144,6 +144,7 @@ Something else? Please open an [issue](https://github.com/Schimi1983/ioBroker.je
 | `media.volume` | number (%) | read/write | volume (only filled if the app reports its volume) |
 | `media.mute` | boolean | read/write | mute (only filled if the app reports its volume) |
 | `media.repeat` | number | read/write | `0` off, `1` all, `2` one (only filled if the app supports it) |
+| `media.shuffle` | boolean | read/write | random order of the current queue on/off (only filled if the app supports it, e.g. the browser) |
 | `media.itemId` | string | read | Jellyfin id of the current item |
 | `command.*` | boolean | write | buttons |
 | `command.playTitle` | string | read/write | title (search, exact match preferred; also finds playlists) or Jellyfin item id |
@@ -200,6 +201,10 @@ Jellyfin is a free software project. This adapter is not affiliated with or endo
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) `media.shuffle` switches the random order of the current queue on and off (role `media.mode.shuffle`, only for apps that support it, e.g. the browser) (#9)
+
 ### 0.2.0 (2026-11-28)
 
 - (Schimi1983) Start playlists: `command.playPlaylist` (with a selection list of all playlists), `command.playShuffled` (playlist, album, artist or series in random order) and `server.playlists`; `command.playTitle` also finds playlists (#8)

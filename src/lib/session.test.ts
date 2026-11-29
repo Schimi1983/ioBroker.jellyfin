@@ -172,3 +172,18 @@ describe('reportSummary', () => {
         expect(reportSummary({ ...tv, NowPlayingItem: undefined })).to.match(/^idle, volume -/);
     });
 });
+
+describe('shuffle', () => {
+    it('reports shuffle only for clients that can change it', () => {
+        const web: SessionInfo = {
+            ...tv,
+            SupportedCommands: ['SetShuffleQueue'],
+            PlayState: { ...tv.PlayState, PlaybackOrder: 'Shuffle' },
+        };
+        expect(sessionValues(web, opts)['media.shuffle']).to.equal(true);
+        expect(
+            sessionValues({ ...web, PlayState: { ...web.PlayState, PlaybackOrder: 'Default' } }, opts)['media.shuffle'],
+        ).to.equal(false);
+        expect(sessionValues({ ...web, SupportedCommands: [] }, opts)).to.not.have.property('media.shuffle');
+    });
+});

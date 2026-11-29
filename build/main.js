@@ -133,7 +133,14 @@ class Jellyfin extends utils.Adapter {
       this.knownDevices.add(id);
       await this.updateDeviceObjects(id);
     }
-    for (const pattern of ["*.command.*", "*.media.seek", "*.media.volume", "*.media.mute", "*.media.repeat"]) {
+    for (const pattern of [
+      "*.command.*",
+      "*.media.seek",
+      "*.media.volume",
+      "*.media.mute",
+      "*.media.repeat",
+      "*.media.shuffle"
+    ]) {
       this.subscribeStates(pattern);
     }
     this.subscribeStates("server.refreshLibrary");
@@ -725,6 +732,20 @@ class Jellyfin extends utils.Adapter {
         await this.afterValueCommand(id, ok);
         return;
       }
+      case "media.shuffle": {
+        const on = state.val === true || state.val === "true" || state.val === 1;
+        let ok = false;
+        if (this.allowed(device, s, "SetShuffleQueue", { type: "general", name: "SetShuffleQueue" })) {
+          ok = await this.run(
+            id,
+            "SetShuffleQueue",
+            () => api.generalCommand(s.Id, "SetShuffleQueue", { ShuffleMode: on ? "Shuffle" : "Sorted" }),
+            void 0
+          );
+        }
+        await this.afterValueCommand(id, ok);
+        return;
+      }
       case "command.playTitle":
       case "command.playPlaylist":
       case "command.playShuffled": {
@@ -866,12 +887,6 @@ class Jellyfin extends utils.Adapter {
     await this.setState(id, last === void 0 ? null : last, true);
   }
   /**
-   * Readable device name for log messages.
-   *
-   * @param device - device object id
-   * @param s - session
-   */
-  /**
    * Finds the item for a play command: item id, a known playlist or a search on the server.
    *
    * @param key - command state (relative to the device)
@@ -892,6 +907,12 @@ class Jellyfin extends utils.Adapter {
     const types = key === "command.playPlaylist" ? "Playlist" : key === "command.playShuffled" ? import_api.SHUFFLE_TYPES : void 0;
     return (_a = this.api) == null ? void 0 : _a.findItem(term, userId, types);
   }
+  /**
+   * Readable device name for log messages.
+   *
+   * @param device - device object id
+   * @param s - session
+   */
   deviceName(device, s) {
     return (s == null ? void 0 : s.DeviceName) || this.preparedDevices.get(device) || device;
   }

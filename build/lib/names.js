@@ -333,6 +333,19 @@ const LIST = [
     "\u041F\u043E\u0432\u0442\u043E\u0440",
     "\u91CD\u590D"
   ),
+  t(
+    "Shuffle",
+    "Zuf\xE4llige Reihenfolge",
+    "\u0421\u043B\u0443\u0447\u0430\u0439\u043D\u044B\u0439 \u043F\u043E\u0440\u044F\u0434\u043E\u043A",
+    "Ordem aleat\xF3ria",
+    "Willekeurige volgorde",
+    "Lecture al\xE9atoire",
+    "Riproduzione casuale",
+    "Orden aleatorio",
+    "Losowa kolejno\u015B\u0107",
+    "\u0412\u0438\u043F\u0430\u0434\u043A\u043E\u0432\u0438\u0439 \u043F\u043E\u0440\u044F\u0434\u043E\u043A",
+    "\u968F\u673A\u64AD\u653E"
+  ),
   // commands
   t(
     "Play",
