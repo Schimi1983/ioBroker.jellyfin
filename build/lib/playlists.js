@@ -23,10 +23,11 @@ __export(playlists_exports, {
   playlistStates: () => playlistStates
 });
 module.exports = __toCommonJS(playlists_exports);
-function mergePlaylists(lists) {
+function mergePlaylists(lists, userIds = []) {
   var _a;
   const byId = /* @__PURE__ */ new Map();
-  for (const list of lists) {
+  for (const [index, list] of lists.entries()) {
+    const userId = userIds[index];
     for (const item of list) {
       if (!(item == null ? void 0 : item.Id) || byId.has(item.Id)) {
         continue;
@@ -34,7 +35,8 @@ function mergePlaylists(lists) {
       byId.set(item.Id, {
         id: item.Id,
         name: ((_a = item.Name) != null ? _a : "").trim() || item.Id,
-        ...typeof item.ChildCount === "number" ? { count: item.ChildCount } : {}
+        ...typeof item.ChildCount === "number" ? { count: item.ChildCount } : {},
+        ...userId ? { userId } : {}
       });
     }
   }

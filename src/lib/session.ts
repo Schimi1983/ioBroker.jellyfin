@@ -169,6 +169,18 @@ export function sessionValues(s: SessionInfo, opts: MappingOptions): Record<stri
     return v;
 }
 
+// @KI_HINWEIS: DLNA sessions have no user; Jellyfin reports the empty GUID (all zeros). Passing it on as userId makes
+//     some endpoints (e.g. GET /Playlists/{id}/Items with an API key) answer 400 (seen with a Sonos speaker, 11/2026).
+/**
+ * User of a session, `undefined` for sessions without a user (DLNA) or with the empty GUID.
+ *
+ * @param s - session
+ */
+export function sessionUserId(s: SessionInfo): string | undefined {
+    const id = s.UserId?.trim();
+    return id && !/^[0-]+$/.test(id) ? id : undefined;
+}
+
 /** Kind of command for {@link checkCommand}. */
 export type CommandKind =
     { type: 'playstate' } | { type: 'general'; name: string } | { type: 'anyGeneral'; names: string[] };

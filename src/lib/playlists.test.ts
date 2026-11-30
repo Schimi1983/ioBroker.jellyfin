@@ -18,6 +18,11 @@ describe('playlists', () => {
         expect(list[1]).to.deep.equal({ id: 'p2', name: 'Party', count: 40 });
     });
 
+    it('remembers a user who can see each playlist', () => {
+        const list = mergePlaylists([anna, ben], ['u-anna', 'u-ben']);
+        expect(list.map(p => p.userId)).to.deep.equal(['u-anna', 'u-anna', 'u-ben']);
+    });
+
     it('offers each name once for selection', () => {
         expect(playlistStates(mergePlaylists([anna, ben]))).to.deep.equal({ abends: 'abends', Party: 'Party' });
     });

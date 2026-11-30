@@ -13,12 +13,13 @@ import {
     checkCommand,
     reportSummary,
     reportsAudio,
+    sessionUserId,
     sessionValues,
     TICKS_PER_SECOND,
     type CommandKind,
 } from './lib/session';
 import { elapsedAt, progressValues, updateProgress, type Progress } from './lib/progress';
-import { applyPauseHold, holdAfterCommand, type PauseHold } from './lib/pausehold';
+import { applyPauseHold, holdAfterCommand, resolvePlayPause, type PauseHold } from './lib/pausehold';
 import { playSteps } from './lib/queue';
 import type { ItemInfo, PlaystateCommand, RepeatMode, SessionInfo, SocketMessage, SystemInfo } from './lib/types';
 
@@ -206,12 +207,15 @@ class Jellyfin extends utils.Adapter {
             for (const user of users) {
                 lists.push(await api.getPlaylists(user.Id));
             }
-            this.playlists = mergePlaylists(lists);
+            this.playlists = mergePlaylists(
+                lists,
+                users.map(u => u.Id),
+            );
         } catch (e) {
             this.log.debug(`Loading the playlists failed: ${(e as Error).message}`);
             return;
         }
-        await this.writeValue('server.playlists', JSON.stringify(this.playlists));
+        await this.writeValue('server.playlists', JSON.stringify(this.playlists.map(({ userId: _u, ...p }) => p)));
         const json = JSON.stringify(playlistStates(this.playlists));
         if (json !== this.playlistStatesJson) {
             this.playlistStatesJson = json;
@@ -504,9 +508,6 @@ class Jellyfin extends utils.Adapter {
         for (const [id, s] of current) {
             await this.prepareDevice(id, s);
             this.offlineDevices.delete(id);
-            if (s.NowPlayingItem) {
-                playing++;
-            }
             if (this.log.level === 'debug' || this.log.level === 'silly') {
                 const summary = reportSummary(s);
                 if (this.lastReport.get(id) !== summary) {
@@ -523,6 +524,9 @@ class Jellyfin extends utils.Adapter {
                 } else {
                     this.pauseHolds.delete(id);
                 }
+            }
+            if (view.NowPlayingItem) {
+                playing++;
             }
             const values = sessionValues(view, opts);
             const progress = updateProgress(this.progress.get(id), view, now);
@@ -746,7 +750,8 @@ class Jellyfin extends utils.Adapter {
         const s = this.sessions.get(device);
 
         if (key in PLAYSTATE_BUTTONS) {
-            const cmd = PLAYSTATE_BUTTONS[key];
+            const button = PLAYSTATE_BUTTONS[key];
+            const cmd = button === 'PlayPause' ? resolvePlayPause(s, this.pauseHolds.get(device)) : button;
             if (this.allowed(device, s, cmd, { type: 'playstate' })) {
                 if (await this.run(id, cmd, () => api.playstate(s.Id, cmd), true)) {
                     await this.updatePauseHold(device, s, cmd);
@@ -848,11 +853,12 @@ class Jellyfin extends utils.Adapter {
                         id,
                         command,
                         async () => {
-                            const item = await this.resolveItem(key, term, s.UserId);
+                            const userId = sessionUserId(s);
+                            const item = await this.resolveItem(key, term, userId);
                             if (!item) {
                                 throw new Error(`nothing found for "${term}"`);
                             }
-                            const steps = playSteps(await api.entryIds(item, s.UserId), shuffle);
+                            const steps = playSteps(await this.entriesOf(item, userId), shuffle);
                             if (steps.length === 0) {
                                 throw new Error(`"${itemLabel(item)}" has no entries`);
                             }
@@ -1015,6 +1021,33 @@ class Jellyfin extends utils.Adapter {
             }
         }
         return this.api?.findItem(term, userId, PLAY_TYPES[key]);
+    }
+
+    /**
+     * Entries of a play command in playing order (see JellyfinApi.entryIds).
+     *
+     * @param item - item found for the command
+     * @param userId - user of the session (undefined for DLNA devices)
+     */
+    private async entriesOf(item: ItemInfo, userId: string | undefined): Promise<string[]> {
+        const api = this.api;
+        if (!api) {
+            return [];
+        }
+        // a playlist can only be read as a user who can see it - the session of a DLNA device has no user
+        const owner = item.Type === 'Playlist' ? this.playlists.find(p => p.id === item.Id)?.userId : undefined;
+        try {
+            return await api.entryIds(item, owner ?? userId);
+        } catch (e) {
+            if (e instanceof JellyfinHttpError && [400, 403, 404].includes(e.status)) {
+                // @KI_HINWEIS: fall back to the server's own expansion (order may be by name) instead of not playing
+                this.log.debug(
+                    `Reading the entries of "${itemLabel(item)}" failed (${e.status}), the server expands it`,
+                );
+                return [item.Id];
+            }
+            throw e;
+        }
     }
 
     /**

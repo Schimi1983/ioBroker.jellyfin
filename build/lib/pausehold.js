@@ -19,20 +19,25 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var pausehold_exports = {};
 __export(pausehold_exports, {
   applyPauseHold: () => applyPauseHold,
-  holdAfterCommand: () => holdAfterCommand
+  holdAfterCommand: () => holdAfterCommand,
+  isDlna: () => isDlna,
+  resolvePlayPause: () => resolvePlayPause
 });
 module.exports = __toCommonJS(pausehold_exports);
+function isDlna(s) {
+  return (s == null ? void 0 : s.Client) === "DLNA";
+}
 function holdAfterCommand(cmd, s, hold, positionTicks) {
-  var _a, _b;
+  var _a;
   const itemId = (_a = s.NowPlayingItem) == null ? void 0 : _a.Id;
-  if (s.Client !== "DLNA" || !itemId) {
+  if (!isDlna(s) || !itemId) {
     return void 0;
   }
   switch (cmd) {
     case "Pause":
-      return hold != null ? hold : { itemId, positionTicks };
-    case "PlayPause":
-      return hold || ((_b = s.PlayState) == null ? void 0 : _b.IsPaused) === true ? void 0 : { itemId, positionTicks };
+      return (hold == null ? void 0 : hold.state) === "pause" ? hold : { itemId, positionTicks, state: "pause" };
+    case "Stop":
+      return { itemId, positionTicks: 0, state: "stop" };
     case "Seek":
     case "FastForward":
     case "Rewind":
@@ -41,16 +46,28 @@ function holdAfterCommand(cmd, s, hold, positionTicks) {
       return void 0;
   }
 }
+function resolvePlayPause(s, hold) {
+  var _a;
+  if (!isDlna(s)) {
+    return "PlayPause";
+  }
+  return hold || ((_a = s == null ? void 0 : s.PlayState) == null ? void 0 : _a.IsPaused) === true ? "Unpause" : "Pause";
+}
 function applyPauseHold(s, hold) {
   var _a;
   if (((_a = s.NowPlayingItem) == null ? void 0 : _a.Id) !== hold.itemId) {
     return void 0;
+  }
+  if (hold.state === "stop") {
+    return { ...s, NowPlayingItem: void 0, PlayState: { ...s.PlayState, IsPaused: false, PositionTicks: 0 } };
   }
   return { ...s, PlayState: { ...s.PlayState, IsPaused: true, PositionTicks: hold.positionTicks } };
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   applyPauseHold,
-  holdAfterCommand
+  holdAfterCommand,
+  isDlna,
+  resolvePlayPause
 });
 //# sourceMappingURL=pausehold.js.map

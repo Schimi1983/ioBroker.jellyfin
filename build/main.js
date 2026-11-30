@@ -191,12 +191,15 @@ class Jellyfin extends utils.Adapter {
       for (const user of users) {
         lists.push(await api.getPlaylists(user.Id));
       }
-      this.playlists = (0, import_playlists.mergePlaylists)(lists);
+      this.playlists = (0, import_playlists.mergePlaylists)(
+        lists,
+        users.map((u) => u.Id)
+      );
     } catch (e) {
       this.log.debug(`Loading the playlists failed: ${e.message}`);
       return;
     }
-    await this.writeValue("server.playlists", JSON.stringify(this.playlists));
+    await this.writeValue("server.playlists", JSON.stringify(this.playlists.map(({ userId: _u, ...p }) => p)));
     const json = JSON.stringify((0, import_playlists.playlistStates)(this.playlists));
     if (json !== this.playlistStatesJson) {
       this.playlistStatesJson = json;
@@ -467,9 +470,6 @@ class Jellyfin extends utils.Adapter {
     for (const [id, s] of current) {
       await this.prepareDevice(id, s);
       this.offlineDevices.delete(id);
-      if (s.NowPlayingItem) {
-        playing++;
-      }
       if (this.log.level === "debug" || this.log.level === "silly") {
         const summary = (0, import_session.reportSummary)(s);
         if (this.lastReport.get(id) !== summary) {
@@ -486,6 +486,9 @@ class Jellyfin extends utils.Adapter {
         } else {
           this.pauseHolds.delete(id);
         }
+      }
+      if (view.NowPlayingItem) {
+        playing++;
       }
       const values = (0, import_session.sessionValues)(view, opts);
       const progress = (0, import_progress.updateProgress)(this.progress.get(id), view, now);
@@ -687,7 +690,8 @@ class Jellyfin extends utils.Adapter {
     const key = id.slice(dot + 1);
     const s = this.sessions.get(device);
     if (key in PLAYSTATE_BUTTONS) {
-      const cmd = PLAYSTATE_BUTTONS[key];
+      const button = PLAYSTATE_BUTTONS[key];
+      const cmd = button === "PlayPause" ? (0, import_pausehold.resolvePlayPause)(s, this.pauseHolds.get(device)) : button;
       if (this.allowed(device, s, cmd, { type: "playstate" })) {
         if (await this.run(id, cmd, () => api.playstate(s.Id, cmd), true)) {
           await this.updatePauseHold(device, s, cmd);
@@ -789,11 +793,12 @@ class Jellyfin extends utils.Adapter {
             id,
             command,
             async () => {
-              const item = await this.resolveItem(key, term, s.UserId);
+              const userId = (0, import_session.sessionUserId)(s);
+              const item = await this.resolveItem(key, term, userId);
               if (!item) {
                 throw new Error(`nothing found for "${term}"`);
               }
-              const steps = (0, import_queue.playSteps)(await api.entryIds(item, s.UserId), shuffle);
+              const steps = (0, import_queue.playSteps)(await this.entriesOf(item, userId), shuffle);
               if (steps.length === 0) {
                 throw new Error(`"${itemLabel(item)}" has no entries`);
               }
@@ -941,6 +946,31 @@ class Jellyfin extends utils.Adapter {
       }
     }
     return (_a = this.api) == null ? void 0 : _a.findItem(term, userId, PLAY_TYPES[key]);
+  }
+  /**
+   * Entries of a play command in playing order (see JellyfinApi.entryIds).
+   *
+   * @param item - item found for the command
+   * @param userId - user of the session (undefined for DLNA devices)
+   */
+  async entriesOf(item, userId) {
+    var _a;
+    const api = this.api;
+    if (!api) {
+      return [];
+    }
+    const owner = item.Type === "Playlist" ? (_a = this.playlists.find((p) => p.id === item.Id)) == null ? void 0 : _a.userId : void 0;
+    try {
+      return await api.entryIds(item, owner != null ? owner : userId);
+    } catch (e) {
+      if (e instanceof import_api.JellyfinHttpError && [400, 403, 404].includes(e.status)) {
+        this.log.debug(
+          `Reading the entries of "${itemLabel(item)}" failed (${e.status}), the server expands it`
+        );
+        return [item.Id];
+      }
+      throw e;
+    }
   }
   /**
    * Shows or ends the adapter's own pause of a DLNA device after a playback command (see pausehold.ts).

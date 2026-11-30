@@ -8,6 +8,8 @@ export interface Playlist {
     name: string;
     /** number of entries (if reported) */
     count?: number;
+    /** a user who can see the playlist (needed to read its entries with an API key) */
+    userId?: string;
 }
 
 // @KI_HINWEIS: playlists belong to a user in Jellyfin. The adapter has no user of its own (API key), so the list
@@ -16,10 +18,12 @@ export interface Playlist {
  * Merges the playlists of several users (deduplicated by id, sorted by name).
  *
  * @param lists - playlists per user
+ * @param userIds - user id of each list (same order as `lists`)
  */
-export function mergePlaylists(lists: ItemInfo[][]): Playlist[] {
+export function mergePlaylists(lists: ItemInfo[][], userIds: string[] = []): Playlist[] {
     const byId = new Map<string, Playlist>();
-    for (const list of lists) {
+    for (const [index, list] of lists.entries()) {
+        const userId = userIds[index];
         for (const item of list) {
             if (!item?.Id || byId.has(item.Id)) {
                 continue;
@@ -28,6 +32,7 @@ export function mergePlaylists(lists: ItemInfo[][]): Playlist[] {
                 id: item.Id,
                 name: (item.Name ?? '').trim() || item.Id,
                 ...(typeof item.ChildCount === 'number' ? { count: item.ChildCount } : {}),
+                ...(userId ? { userId } : {}),
             });
         }
     }

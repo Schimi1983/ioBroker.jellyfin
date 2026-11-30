@@ -123,7 +123,7 @@ On the Android phone switch to the web player in the app settings.
 
 Starting, playlists and volume work. The status has two gaps that come from Jellyfin – you can see them in the Jellyfin apps too:
 
-- **Pause:** Jellyfin does not notice when a DLNA device pauses and keeps counting the time. After a pause sent by the adapter, the adapter therefore shows `pause` itself and stops the time until you press play, stop, next / previous or start something new. A pause on the speaker itself or in its own app is not noticed by anyone.
+- **Pause and stop:** Jellyfin does not reliably notice when a DLNA device pauses or stops and keeps counting the time. After a pause or stop sent by the adapter, the adapter therefore shows `pause` or `stop` itself until you press play, next / previous or start something new. The `playPause` button toggles based on this state. A pause on the speaker itself or in its own app is not noticed by anyone.
 - **Title after "next":** on some devices (e.g. Denon) Jellyfin reports title and cover of the new song only late.
 
 If you always want to see the exact state of the device, use the manufacturer's adapter for the display as well (e.g. heos, denon or sonos). The Jellyfin adapter then stays for starting your music.
@@ -236,6 +236,11 @@ Jellyfin is a free software project. This adapter is not affiliated with or endo
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) Playlists on DLNA speakers did not start (server answered 400, the DLNA session has no user) – the playlist is now read as its owner
+- (Schimi1983) DLNA speakers: `stop` is shown after a stop sent by the adapter, and `playPause` switches between pause and play based on the shown state
+
 ### 0.3.0 (2026-11-29)
 
 - (Schimi1983) Playlists keep their order: the adapter sends the songs of playlists, albums and artists itself (Jellyfin sorted them by name)

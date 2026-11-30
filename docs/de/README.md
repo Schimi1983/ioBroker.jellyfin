@@ -114,7 +114,7 @@ Auf dem Android-Handy stellst du in den App-Einstellungen auf den Web-Player um.
 
 Starten, Playlists und Lautstärke funktionieren. Beim Status gibt es zwei Lücken, die von Jellyfin kommen – man sieht sie auch in den Jellyfin-Apps:
 
-- **Pause:** Jellyfin merkt nicht, wenn ein DLNA-Gerät pausiert, und zählt die Zeit weiter. Nach einer Pause über den Adapter zeigt der Adapter deshalb selbst `pause` an und hält die Zeit an, bis du Play, Stopp, Weiter / Zurück drückst oder etwas Neues startest. Pausierst du direkt am Lautsprecher oder in dessen App, bekommt das niemand mit.
+- **Pause und Stopp:** Jellyfin merkt nicht zuverlässig, wenn ein DLNA-Gerät pausiert oder stoppt, und zählt die Zeit weiter. Nach Pause oder Stopp über den Adapter zeigt der Adapter deshalb selbst `pause` bzw. `stop` an, bis du Play, Weiter / Zurück drückst oder etwas Neues startest. Die Taste `playPause` schaltet anhand dieser Anzeige um. Pausierst du direkt am Lautsprecher oder in dessen App, bekommt das niemand mit.
 - **Titel nach „Weiter“:** Bei manchen Geräten (z. B. Denon) meldet Jellyfin Titel und Cover des neuen Lieds erst spät.
 
 Willst du am Gerät immer den genauen Stand sehen, nimm für die Anzeige zusätzlich den Adapter des Herstellers (z. B. heos, denon oder sonos). Der Jellyfin-Adapter bleibt dann zum Starten deiner Musik.

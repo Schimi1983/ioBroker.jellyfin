@@ -23,6 +23,7 @@ __export(session_exports, {
   coverUrl: () => coverUrl,
   reportSummary: () => reportSummary,
   reportsAudio: () => reportsAudio,
+  sessionUserId: () => sessionUserId,
   sessionValues: () => sessionValues
 });
 module.exports = __toCommonJS(session_exports);
@@ -148,6 +149,11 @@ function sessionValues(s, opts) {
   }
   return v;
 }
+function sessionUserId(s) {
+  var _a;
+  const id = (_a = s.UserId) == null ? void 0 : _a.trim();
+  return id && !/^[0-]+$/.test(id) ? id : void 0;
+}
 function checkCommand(s, kind) {
   var _a;
   if (!s) {
@@ -170,6 +176,7 @@ function checkCommand(s, kind) {
   coverUrl,
   reportSummary,
   reportsAudio,
+  sessionUserId,
   sessionValues
 });
 //# sourceMappingURL=session.js.map
