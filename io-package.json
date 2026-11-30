@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "jellyfin",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "news": {
+      "0.3.1": {
+        "en": "Playlists on DLNA speakers did not start (server answered 400, the DLNA session has no user) – the playlist is now read as its owner\nDLNA speakers: `stop` is shown after a stop sent by the adapter, and `playPause` switches between pause and play based on the shown state",
+        "de": "Playlisten auf DLNA-Lautsprechern starteten nicht (Server gab 400 an, DLNA-Sitzung hat keinen Nutzer) — die Playlist gilt nun als Besitzer\nDLNA-Lautsprecher: Nach einem Stopp durch den Adapter wird `Stop` angezeigt und `PlayPause` wechselt je nach Status",
+        "ru": "Плейлисты на динамиках DLNA не запускались (сервер ответил 400, в сеансе DLNA нет пользователя) — теперь плейлист читается как его владелец\nДинамики DLNA: после остановки, отправленной адаптером, отображается «стоп», а «PlayPause» переключается между паузой и воспроизведением в зависимости от отображаемого состояния",
+        "pt": "As playlists dos alto-falantes DLNA não iniciaram (o servidor respondeu 400, a sessão DLNA não tem usuário)\nAlto-falantes DLNA: `stop` é exibido após o adaptador parar e `playPause` alterna entre pause e play",
+        "nl": "De afspeellijsten op DLNA-luidsprekers zijn niet gestart (server heeft 400 geantwoord, de DLNA-sessie heeft geen gebruiker) — de afspeellijst wordt nu gelezen als de eigenaar\nDLNA-luidsprekers: `stop` wordt weergegeven na een stop die door de adapter is verzonden, en `PlayPause` schakelt tussen pauze en afspelen op basis van de weergegeven status",
+        "fr": "Les playlists sur les enceintes DLNA n'ont pas démarré (le serveur a répondu 400, la session DLNA n'a aucun utilisateur).\nHaut-parleurs DLNA : « stop » s'affiche après un arrêt envoyé par l'adaptateur, et « PlayPause » bascule entre pause et lecture en fonction de l'état affiché",
+        "it": "Le playlist sui diffusori DLNA non sono iniziate (il server ha risposto 400, nessun utente) — ora si legge\nAltoparlanti DLNA: `stop` appare dopo uno stop inviato dall'adattatore e `PlayPause` passa da pausa a play in base allo stato mostrato",
+        "es": "Las listas de reproducción de los altavoces DLNA no empezaron (el servidor respondió a 400, la sesión DLNA no tiene usuario); ahora la lee su propietario\nAltavoces DLNA: se muestra «stop» tras una parada enviada por el adaptador y «PlayPause» cambia entre pausa y reproducción según el estado mostrado",
+        "pl": "Listy odtwarzania na głośnikach DLNA nie zostały uruchomione (serwer odpowiedział 400, sesja DLNA nie ma użytkownika) — lista odtwarzania jest teraz odczytywana jako jej właściciel\nGłośniki DLNA: „stop” jest wyświetlany po zatrzymaniu wysłanym przez adapter, a „PlayPause” przełącza się między pauzą a odtwarzaniem w zależności od pokazanego stanu",
+        "uk": "Плейлисти на динаміках DLNA не запускалися (сервер відповів 400, сеанс DLNA не має користувача) - плейлист тепер читається як його власник\nДинаміки DLNA: `stop` відображається після зупинки, надісланої адаптером, а `PlayPause` перемикає між паузою та відтворенням на основі показаного стану",
+        "zh-cn": "DLNA 扬声器上的播放列表未启动（服务器回答 400，DLNA 会话没有用户）— 播放列表现在以其所有者的身份读取\nDLNA 扬声器：适配器发出停止信号后显示 “停止”，而 “playPause” 根据显示的状态在暂停和播放之间切换"
+      },
       "0.3.0": {
         "en": "Playlists keep their order: the adapter sends the songs of playlists, albums and artists itself (Jellyfin sorted them by name)\nNew `command.playAlbum` and `command.playArtist`; `command.playTitle` also finds artists\nDLNA speakers (Sonos, Denon …): after a pause sent by the adapter the state shows `pause`, because Jellyfin does not notice it\nREADME reworked: start something (table), while playing, DLNA speakers, more log messages explained\nUpdate of @iobroker/testing to 6.3.4 (#12)\n`media.shuffle` switches the random order of the current queue on and off (role `media.mode.shuffle`, only for apps that support it, e.g. the browser) (#9)",
         "de": "Playlisten behalten ihre Reihenfolge: Der Adapter sendet Songs von Alben und Künstlern (Jellyfin sortiert sie nach Namen)\nNeue `Command.PlayAlbum` und `Command.PlayArtist`; `Command.PlayTitle` findet auch Künstler\nDLNA-Lautsprecher (Sonos, Denon...): Nach einer Pause vom Adapter steht `Pause`, weil Jellyfin es nicht merkt\nREADME überarbeitet: Beim Spielen etwas starten (Tisch), DLNA-Lautsprecher, mehr Logmeldungen erklärt\nUpdate von @iobroker /testing auf 6.3.4 (#12)\n`media.shuffle` schaltet die aktuelle Warteschlange ein und aus (Rolle `media.mode.shuffle`, nur für Apps, die das unterstützen, z. B. Browser) (#9)",
@@ -80,19 +93,6 @@
         "pl": "**Zmieniono: ** `media.repeat` jest teraz liczbą z rolą `media.mode.repeat` (0 wyłączone, 1 wszystkie, 2 jeden) zamiast nazw Jellyfin; skrypty, które piszą `RepeatNone`/`RepeatAll`/`Repeatone` nadal działają\nIdentyfikatory urządzeń zawierające wielkie litery są skrócone, więc dwa identyfikatory nigdy nie mogą się różnić tylko w przypadku\nPołączenie z Jellyfin zostaje przerwane i ponownie próbowane, jeśli nie można go otworzyć w terminie żądania\n`info.client` używa roli `text`",
         "uk": "**Змінено: ** `media.repeat` тепер є числом з роллю `media.mode.repeat` (0 вимкнено, 1 все, 2 один) замість імен Jellyfin; скрипти, які пишуть `RepeatNone`/`Repeall`/`Repeatone` продовжують працювати\nІдентифікатори пристроїв, що містять великі літери, хешуються, тому два ідентифікатори ніколи не можуть відрізнятися лише у випадку\nЗ'єднання з Jellyfin припиняється та повторно спробується, якщо його неможливо відкрити протягом тайм-ауту запиту\n`info.client` використовує роль `text`",
         "zh-cn": "**已更改：** `media.repeat` 现在是一个角色为 “media.mode.repeat”（0 关闭，1 个全部，2 个）而不是 Jellyfin 的名字；编写 `repeatNone`/`repeatall`/`repeatone`的脚本可以继续运行\n包含大写字母的设备 ID 会经过哈希处理，因此两个 ID 只能在大小写上有所不同\n如果无法在请求超时内打开与 Jellyfin 的连接，则会放弃并重试\n`info.client`使用角色 `文本`"
-      },
-      "0.1.3": {
-        "en": "Existing installations also get the translated names of `info` and `info.connection`",
-        "de": "Bestehende Anlagen haben auch die übersetzten Namen `info` und `info.connection`",
-        "ru": "Существующие установки также получают переведенные названия `info` и `info.connection`",
-        "pt": "Instalações existentes também traduzem os nomes `info` e `info.connection`",
-        "nl": "Bestaande installaties krijgen ook de vertaalde namen `info` en `info.connection`",
-        "fr": "Les installations existantes ont également les noms traduits « info » et « info.connection »",
-        "it": "Le installazioni esistenti hanno anche i nomi tradotti di `info` e `info.connection`",
-        "es": "Las instalaciones existentes también tienen los nombres traducidos de «info» e «info.connection»",
-        "pl": "Istniejące instalacje otrzymują również przetłumaczone nazwy `info` i `info.connection`",
-        "uk": "Існуючі установки також отримують перекладені назви `info` і `info.connection`",
-        "zh-cn": "现有安装还会获得 “info” 和 “info.connection” 的翻译名称"
       }
     },
     "titleLang": {

@@ -236,7 +236,7 @@ Jellyfin is a free software project. This adapter is not affiliated with or endo
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.3.1 (2026-11-30)
 
 - (Schimi1983) Playlists on DLNA speakers did not start (server answered 400, the DLNA session has no user) – the playlist is now read as its owner
 - (Schimi1983) DLNA speakers: `stop` is shown after a stop sent by the adapter, and `playPause` switches between pause and play based on the shown state
@@ -264,10 +264,6 @@ Jellyfin is a free software project. This adapter is not affiliated with or endo
 
 - (Schimi) Outdated value lists of states are replaced without `setObject()` (repository checker S5054)
 - (Schimi) Errors while marking devices as not connected after a lost connection are logged instead of being swallowed
-
-### 0.1.5 (2026-11-12)
-
-- (Schimi) Devices that are offline at adapter start also get the updated objects (`media.repeat` as number, `info.client` role) and their old repeat value is converted
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
