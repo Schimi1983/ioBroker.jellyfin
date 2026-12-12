@@ -17,10 +17,10 @@ export interface Progress {
     running: boolean;
 }
 
-// @KI_HINWEIS: Jellyfin pushes the session list every few seconds, but PositionTicks only changes when the
-//     client sends a progress report (web ~10 s, some apps/DLNA less often). The same stale value is repeated in
-//     between. A new base is therefore only taken when the reported value changes; local time is used instead of
-//     LastPlaybackCheckIn so a clock difference between Jellyfin and ioBroker cannot shift the position.
+// Jellyfin pushes the session list every few seconds, but PositionTicks only changes when the
+// client sends a progress report (web ~10 s, some apps/DLNA less often). The same stale value is repeated in
+// between. A new base is therefore only taken when the reported value changes; local time is used instead of
+// LastPlaybackCheckIn so a clock difference between Jellyfin and ioBroker cannot shift the position.
 /**
  * Updates the progress of a device from a session report.
  *

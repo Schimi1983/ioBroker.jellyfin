@@ -3,7 +3,7 @@
  * Keyed by the English name used in objects.ts / main.ts.
  */
 
-// @KI_HINWEIS: The ioBroker object check (E6001) requires translated names for all adapter objects.
+// The ioBroker object check (E6001) requires translated names for all adapter objects.
 // Kept as data only, so objects.ts stays readable and a new name only needs one entry here.
 
 /** One translated name. */

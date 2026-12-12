@@ -12,8 +12,8 @@ export interface Playlist {
     userId?: string;
 }
 
-// @KI_HINWEIS: playlists belong to a user in Jellyfin. The adapter has no user of its own (API key), so the list
-//     is collected for every user and merged; a playlist shared with several users appears once.
+// Playlists belong to a user in Jellyfin. The adapter has no user of its own (API key), so the list
+// is collected for every user and merged; a playlist shared with several users appears once.
 /**
  * Merges the playlists of several users (deduplicated by id, sorted by name).
  *

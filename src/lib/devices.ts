@@ -23,10 +23,10 @@ export function displayName(s: SessionInfo): string {
     return (s.DeviceName ?? '').replace(/\+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-// @KI_HINWEIS: The Jellyfin apps for Android, Android TV and iPadOS register twice: the app itself (accepts remote
-//     control) and its player (reports the playback, remote=false). The DeviceIds are not related (iPad
-//     `e481…`/`c2f8…`), but device name, app and user are the same. Commands sent to the app session control
-//     the player (verified on iPad 1.8.0). Web browsers are not grouped: every browser is called "Firefox" etc.
+// The Jellyfin apps for Android, Android TV and iPadOS register twice: the app itself (accepts remote
+// control) and its player (reports the playback, remote=false). The DeviceIds are not related (iPad
+// `e481…`/`c2f8…`), but device name, app and user are the same. Commands sent to the app session control
+// the player (verified on iPad 1.8.0). Web browsers are not grouped: every browser is called "Firefox" etc.
 /**
  * Key that identifies one physical device across its sessions.
  *

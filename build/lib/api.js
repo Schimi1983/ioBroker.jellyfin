@@ -78,7 +78,7 @@ class JellyfinApi {
   get baseUrl() {
     return this.opts.baseUrl;
   }
-  // @KI_HINWEIS: Jellyfin 12 only accepts `ApiKey` (not the legacy `api_key`) in the query.
+  // Jellyfin 12 only accepts `ApiKey` (not the legacy `api_key`) in the query.
   /**
    * WebSocket URL. The key has to go into the query because Node's WebSocket cannot send headers.
    */
@@ -237,9 +237,9 @@ class JellyfinApi {
     const res = await this.request("GET", `/Items?${q.toString()}`);
     return (_a = res == null ? void 0 : res.Items) != null ? _a : [];
   }
-  // @KI_HINWEIS: the server expands an item id to its entries itself (SessionManager.SendPlayCommand), but sorts
-  //     them by name - a playlist loses its order (tested with Jellyfin 12.4). Playlists, albums and artists are
-  //     therefore expanded by the adapter (see entryIds), series and seasons are still left to the server.
+  // The server expands an item id to its entries itself (SessionManager.SendPlayCommand), but sorts
+  // them by name - a playlist loses its order (tested with Jellyfin 12.4). Playlists, albums and artists are
+  // therefore expanded by the adapter (see entryIds), series and seasons are still left to the server.
   /**
    * POST /Sessions/{id}/Playing – sends items to a client.
    *

@@ -451,9 +451,9 @@ class Jellyfin extends utils.Adapter {
   async handleSessions(list) {
     var _a, _b;
     const own = list.filter(
-      // @KI_HINWEIS: sessions of ioBroker itself (this and other jellyfin instances, test scripts) are no devices.
-      //     Jellyfin 12 registers our own WebSocket connection with DeviceId = server id ("Jellyfin Server",
-      //     client = name of the API key) – it is filtered out as well.
+      // Sessions of ioBroker itself (this and other jellyfin instances, test scripts) are no devices.
+      // Jellyfin 12 registers our own WebSocket connection with DeviceId = server id ("Jellyfin Server",
+      // client = name of the API key) – it is filtered out as well.
       (s) => !!(s == null ? void 0 : s.DeviceId) && !!s.Id && !s.DeviceId.startsWith(OWN_DEVICE_PREFIX) && !(this.serverId !== "" && s.DeviceId === this.serverId)
     );
     const current = /* @__PURE__ */ new Map();
@@ -604,8 +604,8 @@ class Jellyfin extends utils.Adapter {
       this.progressTimer = void 0;
     }
   }
-  // @KI_HINWEIS: Jellyfin reports the position only every few seconds (some clients much less often), so a
-  //     player widget would jump. Between the reports the adapter counts on locally; writeValue skips unchanged values.
+  // Jellyfin reports the position only every few seconds (some clients much less often), so a
+  // player widget would jump. Between the reports the adapter counts on locally; writeValue skips unchanged values.
   /** Writes the counted-on elapsed time of all playing devices. */
   async tickProgress() {
     const now = Date.now();
@@ -637,8 +637,8 @@ class Jellyfin extends utils.Adapter {
       }
     })();
   }
-  // @KI_HINWEIS: Jellyfin pushes the full session list every few seconds even without changes; the cache avoids
-  //     a database read (setStateChanged) for every unchanged state.
+  // Jellyfin pushes the full session list every few seconds even without changes; the cache avoids
+  // a database read (setStateChanged) for every unchanged state.
   /**
    * Writes an acknowledged value if it differs from the last written one.
    *

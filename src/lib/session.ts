@@ -12,8 +12,8 @@ export interface MappingOptions {
     coverHeight: number;
 }
 
-// @KI_HINWEIS: Jellyfin serves images without authentication, so the URL can be used directly in VIS.
-//     `maxHeight` reduces a poster from ~800 KB to ~60 KB; `tag` changes when the image changes (cache busting).
+// Jellyfin serves images without authentication, so the URL can be used directly in VIS.
+// `maxHeight` reduces a poster from ~800 KB to ~60 KB; `tag` changes when the image changes (cache busting).
 /**
  * Builds the cover URL of the current item.
  *
@@ -51,9 +51,9 @@ export function coverUrl(s: SessionInfo, opts: MappingOptions): string {
     return `${opts.baseUrl}/Items/${encodeURIComponent(id)}/Images/Primary${qs ? `?${qs}` : ''}`;
 }
 
-// @KI_HINWEIS: The Android TV app (Fire TV, SHIELD) executes volume/mute commands but reports neither
-//     `VolumeLevel` nor a correct `IsMuted` (always false). Only clients that send `VolumeLevel` are trusted for
-//     volume *and* mute; otherwise the states keep the last commanded value.
+// The Android TV app (Fire TV, SHIELD) executes volume/mute commands but reports neither
+// `VolumeLevel` nor a correct `IsMuted` (always false). Only clients that send `VolumeLevel` are trusted for
+// volume *and* mute; otherwise the states keep the last commanded value.
 /**
  * True if the client reports its own audio status.
  *
@@ -63,9 +63,9 @@ export function reportsAudio(s: SessionInfo): boolean {
     return typeof s.PlayState?.VolumeLevel === 'number';
 }
 
-// @KI_HINWEIS: DLNA renderers (e.g. Sonos via the Jellyfin DLNA plugin) can report a state that does not match the
-//     device (pause not reported). This summary is logged on debug level whenever it changes, so a log shows what
-//     Jellyfin reported and whether a wrong state comes from the server or from the adapter.
+// DLNA renderers (e.g. Sonos via the Jellyfin DLNA plugin) can report a state that does not match the
+// device (pause not reported). This summary is logged on debug level whenever it changes, so a log shows what
+// Jellyfin reported and whether a wrong state comes from the server or from the adapter.
 /**
  * One-line summary of what Jellyfin reports for a session (for the debug log).
  *
@@ -159,8 +159,8 @@ export function sessionValues(s: SessionInfo, opts: MappingOptions): Record<stri
         v['media.volume'] = ps.VolumeLevel as number;
         v['media.mute'] = ps.IsMuted === true;
     }
-    // @KI_HINWEIS: the web client reports `PlaybackOrder` and accepts `SetShuffleQueue`; clients without the
-    //     command (TV apps, DLNA) leave the state empty instead of showing a value that cannot be changed.
+    // The web client reports `PlaybackOrder` and accepts `SetShuffleQueue`; clients without the
+    // command (TV apps, DLNA) leave the state empty instead of showing a value that cannot be changed.
     if (ps.PlaybackOrder && s.SupportedCommands?.includes('SetShuffleQueue')) {
         v['media.shuffle'] = ps.PlaybackOrder === 'Shuffle';
     }
@@ -170,8 +170,8 @@ export function sessionValues(s: SessionInfo, opts: MappingOptions): Record<stri
     return v;
 }
 
-// @KI_HINWEIS: DLNA sessions have no user; Jellyfin reports the empty GUID (all zeros). Passing it on as userId makes
-//     some endpoints (e.g. GET /Playlists/{id}/Items with an API key) answer 400 (seen with a Sonos speaker, 11/2026).
+// DLNA sessions have no user; Jellyfin reports the empty GUID (all zeros). Passing it on as userId makes
+// some endpoints (e.g. GET /Playlists/{id}/Items with an API key) answer 400 (seen with a Sonos speaker, 11/2026).
 /**
  * User of a session, `undefined` for sessions without a user (DLNA) or with the empty GUID.
  *
@@ -186,9 +186,9 @@ export function sessionUserId(s: SessionInfo): string | undefined {
 export type CommandKind =
     { type: 'playstate' } | { type: 'general'; name: string } | { type: 'anyGeneral'; names: string[] };
 
-// @KI_HINWEIS: The server answers 204 even if the client ignores the command, so the check has to happen before
-//     sending. Playstate commands (Pause, Seek, Stop, …) are never listed in `SupportedCommands`; they are allowed by
-//     `SupportsMediaControl`. Both flags change during a session (e.g. app closed, integrated player started).
+// The server answers 204 even if the client ignores the command, so the check has to happen before
+// sending. Playstate commands (Pause, Seek, Stop, …) are never listed in `SupportedCommands`; they are allowed by
+// `SupportsMediaControl`. Both flags change during a session (e.g. app closed, integrated player started).
 /**
  * Checks whether a command can be sent to a session.
  *

@@ -19,11 +19,11 @@ export function isDlna(s: SessionInfo | undefined): boolean {
     return s?.Client === 'DLNA';
 }
 
-// @KI_HINWEIS: the DLNA plugin of Jellyfin does not notice pause and stop on DLNA renderers (Sonos, Denon): the device
-//     pauses or stops, Jellyfin keeps reporting "playing" and counts the position on (debug logs of a tester, 11/2026,
-//     also visible in the Jellyfin apps). For DLNA clients the adapter therefore shows the state of its own successful
-//     pause/stop command until playback is resumed or another item plays. Limitation: the server answers 204 even if
-//     the device ignored the command, and a pause/resume on the device itself is not seen.
+// The DLNA plugin of Jellyfin does not notice pause and stop on DLNA renderers (Sonos, Denon): the device
+// pauses or stops, Jellyfin keeps reporting "playing" and counts the position on (debug logs of a tester, 11/2026,
+// also visible in the Jellyfin apps). For DLNA clients the adapter therefore shows the state of its own successful
+// pause/stop command until playback is resumed or another item plays. Limitation: the server answers 204 even if
+// the device ignored the command, and a pause/resume on the device itself is not seen.
 /**
  * New hold after a playback command.
  *
@@ -57,8 +57,8 @@ export function holdAfterCommand(
     }
 }
 
-// @KI_HINWEIS: Jellyfin translates PlayPause for DLNA devices with its own (wrong) idea of the state, so the device
-//     often pauses again instead of resuming. For DLNA the adapter decides itself, from the state it shows.
+// Jellyfin translates PlayPause for DLNA devices with its own (wrong) idea of the state, so the device
+// often pauses again instead of resuming. For DLNA the adapter decides itself, from the state it shows.
 /**
  * Command to send for the PlayPause button.
  *

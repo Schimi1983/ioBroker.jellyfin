@@ -150,7 +150,7 @@ class Jellyfin extends utils.Adapter {
         for (const dev of await this.getDevicesAsync()) {
             const id = dev._id.slice(this.namespace.length + 1);
             this.knownDevices.add(id);
-            // @KI_HINWEIS: devices that are offline right now still get the current object definitions
+            // Devices that are offline right now still get the current object definitions
             // (otherwise e.g. an old `media.repeat` would keep its string type until the device returns).
             await this.updateDeviceObjects(id);
         }
@@ -236,7 +236,7 @@ class Jellyfin extends utils.Adapter {
         }
         const stateId = `${id}.command.playPlaylist`;
         try {
-            // @KI_HINWEIS: extendObject merges common.states – clear first, otherwise deleted playlists would stay
+            // ExtendObject merges common.states – clear first, otherwise deleted playlists would stay
             await this.extendObject(stateId, { common: { states: null } });
             await this.extendObject(stateId, {
                 common: { states: JSON.parse(this.playlistStatesJson) as Record<string, string> },
@@ -316,7 +316,7 @@ class Jellyfin extends utils.Adapter {
             return;
         }
         this.socket = ws;
-        // @KI_HINWEIS: WebSocket has no connect timeout of its own – without this a hanging connect
+        // WebSocket has no connect timeout of its own – without this a hanging connect
         // would wait for the operating system's TCP timeout before the reconnect logic starts.
         this.clearConnectTimer();
         this.connectTimer = this.setTimeout(() => {
@@ -483,9 +483,9 @@ class Jellyfin extends utils.Adapter {
      */
     private async handleSessions(list: SessionInfo[]): Promise<void> {
         const own = list.filter(
-            // @KI_HINWEIS: sessions of ioBroker itself (this and other jellyfin instances, test scripts) are no devices.
-            //     Jellyfin 12 registers our own WebSocket connection with DeviceId = server id ("Jellyfin Server",
-            //     client = name of the API key) – it is filtered out as well.
+            // Sessions of ioBroker itself (this and other jellyfin instances, test scripts) are no devices.
+            // Jellyfin 12 registers our own WebSocket connection with DeviceId = server id ("Jellyfin Server",
+            // client = name of the API key) – it is filtered out as well.
             s =>
                 !!s?.DeviceId &&
                 !!s.Id &&
@@ -503,7 +503,7 @@ class Jellyfin extends utils.Adapter {
         const opts = { baseUrl: this.api?.baseUrl ?? '', coverHeight: this.coverHeight };
         const now = Date.now();
         let playing = 0;
-        // @KI_HINWEIS: set before the states are written – a device whose states are visible must also accept commands.
+        // Set before the states are written – a device whose states are visible must also accept commands.
         this.sessions = current;
         for (const [id, s] of current) {
             await this.prepareDevice(id, s);
@@ -609,7 +609,7 @@ class Jellyfin extends utils.Adapter {
                 common.states &&
                 JSON.stringify(existing.common.states) !== JSON.stringify(common.states)
             ) {
-                // @KI_HINWEIS: extendObject merges common.states, so outdated keys would stay. Clearing the
+                // ExtendObject merges common.states, so outdated keys would stay. Clearing the
                 // property first makes the next extendObject write the new states as a whole
                 // (no full object rewrite, so common.custom, e.g. history settings, stays untouched).
                 await this.extendObject(stateId, {
@@ -656,8 +656,8 @@ class Jellyfin extends utils.Adapter {
         }
     }
 
-    // @KI_HINWEIS: Jellyfin reports the position only every few seconds (some clients much less often), so a
-    //     player widget would jump. Between the reports the adapter counts on locally; writeValue skips unchanged values.
+    // Jellyfin reports the position only every few seconds (some clients much less often), so a
+    // player widget would jump. Between the reports the adapter counts on locally; writeValue skips unchanged values.
     /** Writes the counted-on elapsed time of all playing devices. */
     private async tickProgress(): Promise<void> {
         const now = Date.now();
@@ -691,8 +691,8 @@ class Jellyfin extends utils.Adapter {
         })();
     }
 
-    // @KI_HINWEIS: Jellyfin pushes the full session list every few seconds even without changes; the cache avoids
-    //     a database read (setStateChanged) for every unchanged state.
+    // Jellyfin pushes the full session list every few seconds even without changes; the cache avoids
+    // a database read (setStateChanged) for every unchanged state.
     /**
      * Writes an acknowledged value if it differs from the last written one.
      *
@@ -709,7 +709,7 @@ class Jellyfin extends utils.Adapter {
 
     /** Creates the `server` channel. */
     private async createServerObjects(): Promise<void> {
-        // @KI_HINWEIS: js-controller keeps the names of existing instanceObjects on upgrade,
+        // Js-controller keeps the names of existing instanceObjects on upgrade,
         // so instances installed before 0.1.2 would keep the English-only names.
         await this.extendObject('info', { common: { name: tr('Information') } });
         await this.extendObject('info.connection', { common: { name: tr('Connected to Jellyfin') } });
@@ -1041,7 +1041,7 @@ class Jellyfin extends utils.Adapter {
             return await api.entryIds(item, owner ?? userId);
         } catch (e) {
             if (e instanceof JellyfinHttpError && [400, 403, 404].includes(e.status)) {
-                // @KI_HINWEIS: fall back to the server's own expansion (order may be by name) instead of not playing
+                // Fall back to the server's own expansion (order may be by name) instead of not playing
                 this.log.debug(
                     `Reading the entries of "${itemLabel(item)}" failed (${e.status}), the server expands it`,
                 );

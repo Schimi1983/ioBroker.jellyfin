@@ -8,7 +8,7 @@ const { MockJellyfin, API_KEY, TICKS } = require('./lib/mockJellyfin');
 const IPAD = crypto.createHash('sha1').update('Jellyfin iPadOS|test-ipad|user1').digest('hex').slice(0, 16);
 const NS = 'jellyfin.0';
 
-// @KI_HINWEIS: generous timeouts – the Windows runners of GitHub Actions are much slower than a local PC.
+// Generous timeouts – the Windows runners of GitHub Actions are much slower than a local PC.
 /** Polls until fn returns a truthy value (or throws after timeout). */
 async function waitFor(fn, timeout = 30000, what = 'condition') {
     const end = Date.now() + timeout;
