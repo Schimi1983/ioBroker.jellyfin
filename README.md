@@ -237,9 +237,10 @@ Jellyfin is a free software project. This adapter is not affiliated with or endo
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.4.0 (2026-12-12)
 
 - (Schimi1983) New state `info.unreachable` per device (opposite of `info.reachable`), so vis, iot and device lists detect offline devices (closes #14)
+
 ### 0.3.1 (2026-11-30)
 
 - (Schimi1983) Playlists on DLNA speakers did not start (server answered 400, the DLNA session has no user) – the playlist is now read as its owner
@@ -263,11 +264,6 @@ Jellyfin is a free software project. This adapter is not affiliated with or endo
 ### 0.1.7 (2026-11-20)
 
 - (Schimi1983) The elapsed time (`media.elapsed`, `media.seek`) now counts on every second while playing, instead of jumping with each report of the server
-
-### 0.1.6 (2026-11-16)
-
-- (Schimi) Outdated value lists of states are replaced without `setObject()` (repository checker S5054)
-- (Schimi) Errors while marking devices as not connected after a lost connection are logged instead of being swallowed
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
