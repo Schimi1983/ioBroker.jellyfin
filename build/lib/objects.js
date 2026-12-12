@@ -60,6 +60,15 @@ const DEVICE_STATES = [
     def: false
   },
   {
+    id: "info.unreachable",
+    name: "Not connected to the server",
+    type: "boolean",
+    role: "indicator.maintenance.unreach",
+    read: true,
+    write: false,
+    def: true
+  },
+  {
     id: "info.remoteControl",
     name: "Can be controlled remotely",
     type: "boolean",

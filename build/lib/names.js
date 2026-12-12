@@ -145,6 +145,19 @@ const LIST = [
     "\u5DF2\u8FDE\u63A5\u5230\u670D\u52A1\u5668"
   ),
   t(
+    "Not connected to the server",
+    "Nicht mit dem Server verbunden",
+    "\u041D\u0435 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043E \u043A \u0441\u0435\u0440\u0432\u0435\u0440\u0443",
+    "N\xE3o conectado ao servidor",
+    "Niet verbonden met de server",
+    "Non connect\xE9 au serveur",
+    "Non connesso al server",
+    "No conectado al servidor",
+    "Brak po\u0142\u0105czenia z serwerem",
+    "\u041D\u0435 \u043F\u0456\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043E \u0434\u043E \u0441\u0435\u0440\u0432\u0435\u0440\u0430",
+    "\u672A\u8FDE\u63A5\u5230\u670D\u52A1\u5668"
+  ),
+  t(
     "Can be controlled remotely",
     "Fernsteuerbar",
     "\u041C\u043E\u0436\u043D\u043E \u0443\u043F\u0440\u0430\u0432\u043B\u044F\u0442\u044C \u0443\u0434\u0430\u043B\u0451\u043D\u043D\u043E",

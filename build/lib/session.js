@@ -92,6 +92,7 @@ function sessionValues(s, opts) {
   v["info.version"] = (_e = s.ApplicationVersion) != null ? _e : "";
   v["info.user"] = (_f = s.UserName) != null ? _f : "";
   v["info.reachable"] = true;
+  v["info.unreachable"] = false;
   v["info.remoteControl"] = s.SupportsRemoteControl === true;
   if (s.LastActivityDate) {
     const t = Date.parse(s.LastActivityDate);

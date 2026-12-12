@@ -70,6 +70,8 @@ describe('sessionValues', () => {
         expect(v['media.elapsed']).to.equal(600);
         expect(v['media.seek']).to.equal(10);
         expect(v['info.remoteControl']).to.equal(true);
+        expect(v['info.reachable']).to.equal(true);
+        expect(v['info.unreachable']).to.equal(false);
         expect(v['media.cover']).to.equal('http://jf:8096/Items/m1/Images/Primary?maxHeight=300&tag=tag1');
     });
     it('does not report volume/mute for clients without VolumeLevel (Android TV)', () => {

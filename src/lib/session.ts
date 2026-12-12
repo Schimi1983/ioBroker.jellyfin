@@ -106,6 +106,7 @@ export function sessionValues(s: SessionInfo, opts: MappingOptions): Record<stri
     v['info.version'] = s.ApplicationVersion ?? '';
     v['info.user'] = s.UserName ?? '';
     v['info.reachable'] = true;
+    v['info.unreachable'] = false;
     v['info.remoteControl'] = s.SupportsRemoteControl === true;
     if (s.LastActivityDate) {
         const t = Date.parse(s.LastActivityDate);

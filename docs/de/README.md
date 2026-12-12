@@ -40,7 +40,7 @@ Jedes Gerät hat drei Ordner:
 
 | Ordner | Inhalt |
 |---|---|
-| `info` | Name, App, Benutzer, ob es verbunden ist (`reachable`) und ob es gerade Befehle annimmt (`remoteControl`) |
+| `info` | Name, App, Benutzer, ob es verbunden ist (`reachable`, und umgekehrt `unreachable`) und ob es gerade Befehle annimmt (`remoteControl`) |
 | `media` | was läuft: `state` (`play` / `pause` / `stop`), `title`, `series`, `season`, `episode`, `artist`, `album`, `cover`, `elapsed`, `duration` – und die Werte, die du ändern kannst: `seek`, `volume`, `mute`, `repeat`, `shuffle` |
 | `command` | Tasten (`play`, `pause`, `playPause`, `stop`, `next`, `previous`, `forward`, `rewind`, `volumeUp`, `volumeDown`, `toggleMute`) und Textfelder, um etwas zu starten oder eine Meldung zu zeigen |
 
@@ -155,6 +155,7 @@ Etwas anderes? Bitte ein [Issue](https://github.com/Schimi1983/ioBroker.jellyfin
 | `info.client` / `info.version` | string | lesen | App und Version |
 | `info.user` | string | lesen | Jellyfin-Benutzer |
 | `info.reachable` | boolean | lesen | Sitzung besteht auf dem Server |
+| `info.unreachable` | boolean | lesen | Gegenteil von `info.reachable` (für vis, iot und Gerätelisten) |
 | `info.remoteControl` | boolean | lesen | Sitzung nimmt gerade Befehle an |
 | `info.lastActivity` | number | lesen | letzte Aktivität (Zeitstempel in ms) |
 | `media.state` | string | lesen | `play`, `pause`, `stop` |

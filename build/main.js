@@ -590,6 +590,7 @@ class Jellyfin extends utils.Adapter {
     this.lastReport.delete(id);
     this.log.debug(`${this.deviceName(id, void 0)}: no longer reported by Jellyfin`);
     await this.writeValue(`${id}.info.reachable`, false);
+    await this.writeValue(`${id}.info.unreachable`, true);
     await this.writeValue(`${id}.info.remoteControl`, false);
     await this.writeValue(`${id}.media.state`, "stop");
   }

@@ -128,6 +128,7 @@ tests.integration(path.join(__dirname, '..'), {
                 mock.sessions = [];
                 mock.pushSessions();
                 await waitFor(async () => (await state(`${IPAD}.info.reachable`))?.val === false, 30000, 'offline');
+                expect((await state(`${IPAD}.info.unreachable`))?.val).to.equal(true);
                 expect((await state(`${IPAD}.media.state`))?.val).to.equal('stop');
             });
         });
