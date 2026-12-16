@@ -221,6 +221,10 @@ Visible in the instance settings with the expert mode switched on: update interv
 
 </details>
 
+## Disclaimer
+
+Jellyfin is a free software project. This adapter is not affiliated with or endorsed by the Jellyfin project. The Jellyfin logo is © the Jellyfin contributors ([jellyfin-ux](https://github.com/jellyfin/jellyfin-ux)), licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
 ## Support
 
 The adapter is free and stays free. If it is useful to you and you want to say thanks, you can support the development:
@@ -229,10 +233,6 @@ The adapter is free and stays free. If it is useful to you and you want to say t
 [![PayPal](https://img.shields.io/badge/PayPal-Donate-00457C?logo=paypal&logoColor=white)](https://paypal.me/Schimi1983)
 
 Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.jellyfin/issues) help just as much.
-
-## Disclaimer
-
-Jellyfin is a free software project. This adapter is not affiliated with or endorsed by the Jellyfin project. The Jellyfin logo is © the Jellyfin contributors ([jellyfin-ux](https://github.com/jellyfin/jellyfin-ux)), licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
 ## Changelog
 
