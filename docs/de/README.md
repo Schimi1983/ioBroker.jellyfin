@@ -2,6 +2,9 @@
 
 # ioBroker.jellyfin – Anleitung
 
+[![GitHub Sponsors](https://img.shields.io/badge/GitHub%20Sponsors-Schimi1983-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Schimi1983)
+[![PayPal](https://img.shields.io/badge/PayPal-Spenden-00457C?logo=paypal&logoColor=white)](https://paypal.me/Schimi1983)
+
 Sieh in ioBroker, was auf deinen [Jellyfin](https://jellyfin.org)-Apps läuft, und steuere sie: Film anhalten, wenn es klingelt, Licht dimmen, wenn ein Film startet, die Musik-Playlist vom Wandpanel starten oder das Cover in der Visualisierung anzeigen.
 
 ## Was du damit machen kannst

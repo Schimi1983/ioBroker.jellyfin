@@ -9,6 +9,9 @@
 
 **Tests:** ![Test and Release](https://github.com/Schimi1983/ioBroker.jellyfin/workflows/Test%20and%20Release/badge.svg)
 
+[![GitHub Sponsors](https://img.shields.io/badge/GitHub%20Sponsors-Schimi1983-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Schimi1983)
+[![PayPal](https://img.shields.io/badge/PayPal-Donate-00457C?logo=paypal&logoColor=white)](https://paypal.me/Schimi1983)
+
 **🇩🇪 Deutsche Anleitung: [docs/de/README.md](docs/de/README.md)**
 
 See in ioBroker what is playing on your [Jellyfin](https://jellyfin.org) apps and control them: pause the film when the doorbell rings, dim the lights when a film starts, start your music playlist from a wall panel or show the cover in your visualization.
