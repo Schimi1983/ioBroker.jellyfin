@@ -2,6 +2,9 @@
 
 # ioBroker.jellyfin – Anleitung
 
+[![GitHub Sponsors](https://img.shields.io/badge/GitHub%20Sponsors-Schimi1983-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Schimi1983)
+[![PayPal](https://img.shields.io/badge/PayPal-Spenden-00457C?logo=paypal&logoColor=white)](https://paypal.me/Schimi1983)
+
 Sieh in ioBroker, was auf deinen [Jellyfin](https://jellyfin.org)-Apps läuft, und steuere sie: Film anhalten, wenn es klingelt, Licht dimmen, wenn ein Film startet, die Musik-Playlist vom Wandpanel starten oder das Cover in der Visualisierung anzeigen.
 
 ## Was du damit machen kannst
@@ -209,6 +212,10 @@ In den Instanz-Einstellungen bei eingeschaltetem Expertenmodus: Aktualisierungsi
 
 </details>
 
+## Hinweis
+
+Jellyfin ist ein freies Software-Projekt. Dieser Adapter gehört nicht zum Jellyfin-Projekt und wird von ihm nicht unterstützt. Das Jellyfin-Logo ist © der Jellyfin-Mitwirkenden ([jellyfin-ux](https://github.com/jellyfin/jellyfin-ux)), Lizenz [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
 ## Unterstützung
 
 Der Adapter ist kostenlos und bleibt es. Wenn er dir nützt und du Danke sagen willst, kannst du die Entwicklung unterstützen:
@@ -217,7 +224,3 @@ Der Adapter ist kostenlos und bleibt es. Wenn er dir nützt und du Danke sagen w
 [![PayPal](https://img.shields.io/badge/PayPal-Spenden-00457C?logo=paypal&logoColor=white)](https://paypal.me/Schimi1983)
 
 Fehlermeldungen und Ideen in den [Issues](https://github.com/Schimi1983/ioBroker.jellyfin/issues) helfen genauso.
-
-## Hinweis
-
-Jellyfin ist ein freies Software-Projekt. Dieser Adapter gehört nicht zum Jellyfin-Projekt und wird von ihm nicht unterstützt. Das Jellyfin-Logo ist © der Jellyfin-Mitwirkenden ([jellyfin-ux](https://github.com/jellyfin/jellyfin-ux)), Lizenz [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
