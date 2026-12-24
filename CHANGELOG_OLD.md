@@ -1,4 +1,8 @@
 # Older changes
+## 0.1.7 (2026-11-20)
+
+- (Schimi1983) The elapsed time (`media.elapsed`, `media.seek`) now counts on every second while playing, instead of jumping with each report of the server
+
 ## 0.1.6 (2026-11-16)
 
 - (Schimi) Outdated value lists of states are replaced without `setObject()` (repository checker S5054)

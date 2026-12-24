@@ -241,7 +241,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.jel
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.5.0 (2026-12-24)
 
 - (Schimi1983) The adapter can no longer be installed directly from GitHub, only from the ioBroker repository or npm; updates in the admin work as before
 - (Schimi1983) Commands that cannot be carried out (app closed, nothing found, invalid text) are now acknowledged as well instead of staying open; the reason is in the log
@@ -274,10 +274,6 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.jel
 - (Schimi1983) Start playlists: `command.playPlaylist` (with a selection list of all playlists), `command.playShuffled` (playlist, album, artist or series in random order) and `server.playlists`; `command.playTitle` also finds playlists (#8)
 - (Schimi1983) README rewritten: setup, everyday use, music and playlists, remote control in VIS, which devices work how
 - (Schimi1983) With log level "debug" the adapter logs what Jellyfin reports for each device (play/pause, position, volume, mute) whenever it changes - helps to find out whether a wrong state comes from Jellyfin or from the adapter
-
-### 0.1.7 (2026-11-20)
-
-- (Schimi1983) The elapsed time (`media.elapsed`, `media.seek`) now counts on every second while playing, instead of jumping with each report of the server
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 

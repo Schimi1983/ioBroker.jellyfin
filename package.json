@@ -1,6 +1,6 @@
 {
   "name": "iobroker.jellyfin",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Monitor and control Jellyfin media server sessions (playback, remote control, messages)",
   "author": {
     "name": "Schimi",
