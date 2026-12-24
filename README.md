@@ -243,6 +243,7 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.jel
 -->
 ### **WORK IN PROGRESS**
 
+- (Schimi1983) **BREAKING:** the adapter can no longer be installed directly from GitHub, only from the ioBroker repository or npm; updates in the admin work as before
 - (Schimi1983) Commands that cannot be carried out (app closed, nothing found, invalid text) are now acknowledged as well instead of staying open; the reason is in the log
 - (Schimi1983) An invalid or empty value for `media.volume` or `media.seek` no longer sets the volume to 0 or jumps to the start
 - (Schimi1983) If the server cannot be reached when the adapter starts, all devices are shown as not connected instead of keeping the old playback state
