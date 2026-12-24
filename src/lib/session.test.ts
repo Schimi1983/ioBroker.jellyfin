@@ -1,5 +1,5 @@
 import { describe, it } from 'mocha';
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
 import { normalizeBaseUrl } from './api';
 import { parseGeneralCommand, parseMessage } from './commands';
 import { deviceObjectId } from './ids';
@@ -30,55 +30,55 @@ const tv: SessionInfo = {
 
 describe('deviceObjectId', () => {
     it('keeps short app ids', () => {
-        expect(deviceObjectId('b0ce7344f928a75f')).to.equal('b0ce7344f928a75f');
-        expect(deviceObjectId(tv.DeviceId)).to.equal(tv.DeviceId);
+        assert.equal(deviceObjectId('b0ce7344f928a75f'), 'b0ce7344f928a75f');
+        assert.equal(deviceObjectId(tv.DeviceId), tv.DeviceId);
     });
     it('hashes long web ids to 16 hex chars, stable', () => {
         const web =
             'TW96aWxsYS81LjAgKFdpbmRvd3MgTlQgMTAuMDsgV2luNjQ7IHg2NDsgcnY6MTU5LjApIEdlY2tvLzIwMTAwMTAxIEZpcmVmb3gvMTU5LjB8MTc5MzM5MjA3Nzg5MA11';
         const id = deviceObjectId(web);
-        expect(id).to.match(/^[0-9a-f]{16}$/);
-        expect(deviceObjectId(web)).to.equal(id);
+        assert.match(id, /^[0-9a-f]{16}$/);
+        assert.equal(deviceObjectId(web), id);
     });
     it('hashes ids with forbidden characters', () => {
-        expect(deviceObjectId('b0ce7344f928a75f5b9b155f-fefa-43d5-8b55-0123456789ab')).to.match(/^[0-9a-f]{16}$/);
-        expect(deviceObjectId('a.b')).to.match(/^[0-9a-f]{16}$/);
+        assert.match(deviceObjectId('b0ce7344f928a75f5b9b155f-fefa-43d5-8b55-0123456789ab'), /^[0-9a-f]{16}$/);
+        assert.match(deviceObjectId('a.b'), /^[0-9a-f]{16}$/);
     });
 
     it('hashes ids with uppercase letters, so ids never differ only in case', () => {
-        expect(deviceObjectId('AbC123')).to.match(/^[0-9a-f]{16}$/);
-        expect(deviceObjectId('AbC123')).to.not.equal(deviceObjectId('abc123'));
+        assert.match(deviceObjectId('AbC123'), /^[0-9a-f]{16}$/);
+        assert.notEqual(deviceObjectId('AbC123'), deviceObjectId('abc123'));
     });
 });
 
 describe('normalizeBaseUrl', () => {
     it('adds http and strips trailing slashes', () => {
-        expect(normalizeBaseUrl('192.168.1.14:8097/')).to.equal('http://192.168.1.14:8097');
-        expect(normalizeBaseUrl(' https://host/jellyfin/ ')).to.equal('https://host/jellyfin');
+        assert.equal(normalizeBaseUrl('192.168.1.14:8097/'), 'http://192.168.1.14:8097');
+        assert.equal(normalizeBaseUrl(' https://host/jellyfin/ '), 'https://host/jellyfin');
     });
     it('rejects empty and invalid values', () => {
-        expect(normalizeBaseUrl('')).to.equal(null);
-        expect(normalizeBaseUrl('ftp://host')).to.equal(null);
+        assert.equal(normalizeBaseUrl(''), null);
+        assert.equal(normalizeBaseUrl('ftp://host'), null);
     });
 });
 
 describe('sessionValues', () => {
     it('maps a playing session', () => {
         const v = sessionValues(tv, opts);
-        expect(v['media.state']).to.equal('play');
-        expect(v['media.duration']).to.equal(6000);
-        expect(v['media.elapsed']).to.equal(600);
-        expect(v['media.seek']).to.equal(10);
-        expect(v['info.remoteControl']).to.equal(true);
-        expect(v['info.reachable']).to.equal(true);
-        expect(v['info.unreachable']).to.equal(false);
-        expect(v['media.cover']).to.equal('http://jf:8096/Items/m1/Images/Primary?maxHeight=300&tag=tag1');
+        assert.equal(v['media.state'], 'play');
+        assert.equal(v['media.duration'], 6000);
+        assert.equal(v['media.elapsed'], 600);
+        assert.equal(v['media.seek'], 10);
+        assert.equal(v['info.remoteControl'], true);
+        assert.equal(v['info.reachable'], true);
+        assert.equal(v['info.unreachable'], false);
+        assert.equal(v['media.cover'], 'http://jf:8096/Items/m1/Images/Primary?maxHeight=300&tag=tag1');
     });
     it('does not report volume/mute for clients without VolumeLevel (Android TV)', () => {
         const v = sessionValues(tv, opts);
-        expect(v).to.not.have.property('media.volume');
-        expect(v).to.not.have.property('media.mute');
-        expect(v).to.not.have.property('media.repeat');
+        assert.ok(!('media.volume' in v));
+        assert.ok(!('media.mute' in v));
+        assert.ok(!('media.repeat' in v));
     });
     it('reports volume/mute when VolumeLevel is present', () => {
         const v = sessionValues(
@@ -89,15 +89,15 @@ describe('sessionValues', () => {
             },
             opts,
         );
-        expect(v['media.volume']).to.equal(40);
-        expect(v['media.mute']).to.equal(true);
-        expect(v['media.repeat']).to.equal(0);
+        assert.equal(v['media.volume'], 40);
+        assert.equal(v['media.mute'], true);
+        assert.equal(v['media.repeat'], 0);
     });
     it('clears media values when nothing plays', () => {
         const v = sessionValues({ ...tv, NowPlayingItem: null }, opts);
-        expect(v['media.state']).to.equal('stop');
-        expect(v['media.title']).to.equal('');
-        expect(v['media.elapsed']).to.equal(0);
+        assert.equal(v['media.state'], 'stop');
+        assert.equal(v['media.title'], '');
+        assert.equal(v['media.elapsed'], 0);
     });
     it('uses the series poster for episodes', () => {
         const ep: SessionInfo = {
@@ -111,53 +111,54 @@ describe('sessionValues', () => {
                 IndexNumber: 5,
             },
         };
-        expect(coverUrl(ep, { ...opts, coverHeight: 0 })).to.equal('http://jf:8096/Items/ser/Images/Primary?tag=st');
+        assert.equal(coverUrl(ep, { ...opts, coverHeight: 0 }), 'http://jf:8096/Items/ser/Images/Primary?tag=st');
         const v = sessionValues(ep, opts);
-        expect(v['media.season']).to.equal('2');
-        expect(v['media.episode']).to.equal('5');
+        assert.equal(v['media.season'], '2');
+        assert.equal(v['media.episode'], '5');
     });
 });
 
 describe('checkCommand', () => {
     it('allows playstate only with SupportsMediaControl', () => {
-        expect(checkCommand(tv, { type: 'playstate' })).to.equal(null);
-        expect(checkCommand({ ...tv, SupportsMediaControl: false }, { type: 'playstate' })).to.be.a('string');
+        assert.equal(checkCommand(tv, { type: 'playstate' }), null);
+        assert.equal(typeof checkCommand({ ...tv, SupportsMediaControl: false }, { type: 'playstate' }), 'string');
     });
     it('allows general commands only if listed', () => {
-        expect(checkCommand(tv, { type: 'general', name: 'SetVolume' })).to.equal(null);
-        expect(checkCommand(tv, { type: 'general', name: 'SetRepeatMode' })).to.be.a('string');
+        assert.equal(checkCommand(tv, { type: 'general', name: 'SetVolume' }), null);
+        assert.equal(typeof checkCommand(tv, { type: 'general', name: 'SetRepeatMode' }), 'string');
     });
     it('blocks everything without remote control or session', () => {
-        expect(checkCommand({ ...tv, SupportsRemoteControl: false }, { type: 'playstate' })).to.be.a('string');
-        expect(checkCommand(undefined, { type: 'general', name: 'Mute' })).to.be.a('string');
+        assert.equal(typeof checkCommand({ ...tv, SupportsRemoteControl: false }, { type: 'playstate' }), 'string');
+        assert.equal(typeof checkCommand(undefined, { type: 'general', name: 'Mute' }), 'string');
     });
 });
 
 describe('parseMessage / parseGeneralCommand', () => {
     it('parses plain text and JSON', () => {
-        expect(parseMessage(' Hallo ')).to.deep.equal({ text: 'Hallo' });
-        expect(parseMessage('{"text":"Klingel","header":"Haustür","timeoutMs":5000}')).to.deep.equal({
+        assert.deepEqual(parseMessage(' Hallo '), { text: 'Hallo' });
+        assert.deepEqual(parseMessage('{"text":"Klingel","header":"Haustür","timeoutMs":5000}'), {
             text: 'Klingel',
             header: 'Haustür',
             timeoutMs: 5000,
         });
-        expect(parseMessage('')).to.equal(null);
-        expect(parseMessage({ Text: 'x' })).to.deep.equal({ text: 'x', header: undefined, timeoutMs: undefined });
+        assert.equal(parseMessage(''), null);
+        assert.deepEqual(parseMessage({ Text: 'x' }), { text: 'x', header: undefined, timeoutMs: undefined });
     });
     it('parses general commands', () => {
-        expect(parseGeneralCommand('GoHome')).to.deep.equal({ name: 'GoHome' });
-        expect(parseGeneralCommand('{"Name":"SetVolume","Arguments":{"Volume":50}}')).to.deep.equal({
+        assert.deepEqual(parseGeneralCommand('GoHome'), { name: 'GoHome' });
+        assert.deepEqual(parseGeneralCommand('{"Name":"SetVolume","Arguments":{"Volume":50}}'), {
             name: 'SetVolume',
             args: { Volume: '50' },
         });
-        expect(parseGeneralCommand('Go Home')).to.equal(null);
-        expect(parseGeneralCommand('{"Name":1}')).to.equal(null);
+        assert.equal(parseGeneralCommand('Go Home'), null);
+        assert.equal(parseGeneralCommand('{"Name":1}'), null);
     });
 });
 
 describe('reportSummary', () => {
     it('summarises a playing session', () => {
-        expect(reportSummary(tv)).to.equal(
+        assert.equal(
+            reportSummary(tv),
             'playing, "Movie", position 600 s, volume -, muted false, remote control true, client "Jellyfin Android TV"',
         );
     });
@@ -167,11 +168,14 @@ describe('reportSummary', () => {
             ...tv,
             PlayState: { ...tv.PlayState, IsPaused: true, VolumeLevel: 40, IsMuted: true },
         };
-        expect(reportSummary(s)).to.contain('paused').and.contain('volume 40').and.contain('muted true');
+        const summary = reportSummary(s);
+        assert.ok(summary.includes('paused'));
+        assert.ok(summary.includes('volume 40'));
+        assert.ok(summary.includes('muted true'));
     });
 
     it('says idle when nothing plays', () => {
-        expect(reportSummary({ ...tv, NowPlayingItem: undefined })).to.match(/^idle, volume -/);
+        assert.match(reportSummary({ ...tv, NowPlayingItem: undefined }), /^idle, volume -/);
     });
 });
 
@@ -182,10 +186,11 @@ describe('shuffle', () => {
             SupportedCommands: ['SetShuffleQueue'],
             PlayState: { ...tv.PlayState, PlaybackOrder: 'Shuffle' },
         };
-        expect(sessionValues(web, opts)['media.shuffle']).to.equal(true);
-        expect(
+        assert.equal(sessionValues(web, opts)['media.shuffle'], true);
+        assert.equal(
             sessionValues({ ...web, PlayState: { ...web.PlayState, PlaybackOrder: 'Default' } }, opts)['media.shuffle'],
-        ).to.equal(false);
-        expect(sessionValues({ ...web, SupportedCommands: [] }, opts)).to.not.have.property('media.shuffle');
+            false,
+        );
+        assert.ok(!('media.shuffle' in sessionValues({ ...web, SupportedCommands: [] }, opts)));
     });
 });
