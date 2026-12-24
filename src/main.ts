@@ -103,6 +103,8 @@ class Jellyfin extends utils.Adapter {
     private valueCache = new Map<string, ioBroker.StateValue>();
     /** Commanded values that wait for the next session report, key = state id (relative). */
     private unconfirmed = new Map<string, ioBroker.StateValue>();
+    /** Values of the read/write states at adapter start, key = state id (relative). */
+    private storedValues = new Map<string, ioBroker.StateValue>();
     /** Sessions waiting for processing (only the latest push is kept). */
     private pendingSessions: SessionInfo[] | null = null;
     /** The connection was lost, all devices have to be marked as not connected. */
@@ -1116,7 +1118,10 @@ class Jellyfin extends utils.Adapter {
             }
             return;
         }
-        const last = this.valueCache.has(id) ? this.valueCache.get(id) : this.unconfirmed.get(id);
+        // stored value: nothing was reported or sent since the adapter start (app closed, TV app without volume)
+        const last = this.valueCache.has(id)
+            ? this.valueCache.get(id)
+            : (this.unconfirmed.get(id) ?? this.storedValues.get(id));
         await this.setState(id, last === undefined ? null : last, true);
     }
 
@@ -1137,6 +1142,7 @@ class Jellyfin extends utils.Adapter {
     /**
      * Acknowledges values that were written while the adapter was not running. They are not sent afterwards (a message
      * from last night is outdated), but must not stay open as unanswered commands.
+     * The stored values are kept for commands that are rejected before anything was reported.
      *
      * @param device - device object id
      */
@@ -1145,8 +1151,11 @@ class Jellyfin extends utils.Adapter {
         for (const def of DEVICE_STATES) {
             const id = `${device}.${def.id}`;
             const state = states[`${this.namespace}.${id}`];
-            if (def.read && def.write && state && !state.ack) {
-                await this.setState(id, state.val, true);
+            if (def.read && def.write && state) {
+                this.storedValues.set(id, state.val);
+                if (!state.ack) {
+                    await this.setState(id, state.val, true);
+                }
             }
         }
     }

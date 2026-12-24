@@ -220,6 +220,7 @@ tests.integration(path.join(__dirname, '..'), {
                 for (const [id, val, ack] of [
                     [`${IPAD}.info.reachable`, true, true],
                     [`${IPAD}.media.state`, 'play', true],
+                    [`${IPAD}.media.volume`, 40, true],
                     [`${IPAD}.command.playTitle`, 'Test Family', false],
                     ['server.activeDevices', 1, true],
                     ['server.playingDevices', 1, true],
@@ -244,6 +245,13 @@ tests.integration(path.join(__dirname, '..'), {
                 this.timeout(60000);
                 await waitFor(async () => (await state(`${IPAD}.command.playTitle`))?.ack === true, 30000, 'ack');
                 assert.equal((await state(`${IPAD}.command.playTitle`))?.val, 'Test Family');
+            });
+
+            it('returns to the value from before the start if a command is rejected', async function () {
+                this.timeout(60000);
+                await harness.states.setStateAsync(`${NS}.${IPAD}.media.volume`, { val: 30, ack: false });
+                await waitFor(async () => (await state(`${IPAD}.media.volume`))?.ack === true, 30000, 'reset');
+                assert.equal((await state(`${IPAD}.media.volume`))?.val, 40);
             });
         });
     },
