@@ -29,6 +29,7 @@ See in ioBroker what is playing on your [Jellyfin](https://jellyfin.org) apps an
 
 - A Jellyfin server **version 12 or newer**
 - The Jellyfin app on the devices you want to see or control – for speakers the Jellyfin DLNA plugin
+- Node.js 22, js-controller 6.0.11 and Admin 7.6.20 or newer
 
 ## Setup
 
@@ -136,7 +137,7 @@ If you always want to see the exact state of the device, use the manufacturer's 
 - **One device, two connections:** the apps for phone, tablet and TV connect to the server twice (app and player). The adapter merges both into one device: you see what the player shows, and commands go to the app.
 - **Commands are only sent if the app accepts them right now.** Otherwise there is a short note in the log. Apps on phones and tablets only accept commands while they are in the foreground. After an app was opened, it can take up to a minute until `info.remoteControl` turns `true`.
 - **Messages:** TV apps hide a message with a display time after 2–3 seconds. In the browser a message without display time stays until you close it.
-- **Old devices are never deleted automatically**, so your scripts and VIS links survive when a device is off for a while. Delete devices you no longer use in the **Objects** tab. The option "Only show devices that can be controlled" also does not delete existing devices.
+- **Old devices are never deleted automatically**, so your scripts and VIS links survive when a device is off for a while. Delete devices you no longer use in the **Objects** tab; a device that is still connected is created again after a few seconds. The option "Only show devices that can be controlled" also does not delete existing devices.
 
 ## Questions and problems
 
@@ -240,6 +241,16 @@ Bug reports and ideas in the [issues](https://github.com/Schimi1983/ioBroker.jel
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Schimi1983) The adapter can no longer be installed directly from GitHub, only from the ioBroker repository or npm; updates in the admin work as before
+- (Schimi1983) Commands that cannot be carried out (app closed, nothing found, invalid text) are now acknowledged as well instead of staying open; the reason is in the log
+- (Schimi1983) An invalid or empty value for `media.volume` or `media.seek` no longer sets the volume to 0 or jumps to the start
+- (Schimi1983) If the server cannot be reached when the adapter starts, all devices are shown as not connected instead of keeping the old playback state
+- (Schimi1983) A connection that was lost without notice (server crashed, network gone) is detected after about two minutes and set up again
+- (Schimi1983) Devices deleted in the Objects tab are created completely when their app is connected again
+- (Schimi1983) `sendTo` with an unknown command is answered with an error
+
 ### 0.4.0 (2026-12-12)
 
 - (Schimi1983) New state `info.unreachable` per device (opposite of `info.reachable`), so vis, iot and device lists detect offline devices (closes #14)

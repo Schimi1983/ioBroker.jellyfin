@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
 import { describe, it } from 'mocha';
 import { TRANSLATED_NAMES, tr } from './names';
 import { DEVICE_CHANNELS, DEVICE_STATES, SERVER_STATES } from './objects';
@@ -12,12 +12,12 @@ describe('object names', () => {
             'Jellyfin server',
         ];
         const missing = names.filter(n => !TRANSLATED_NAMES.has(n));
-        expect(missing).to.deep.equal([]);
+        assert.deepEqual(missing, []);
     });
 
     it('returns all 11 languages', () => {
         const name = tr('Title') as Record<string, string>;
-        expect(Object.keys(name)).to.have.length(11);
-        expect(name.de).to.equal('Titel');
+        assert.equal(Object.keys(name).length, 11);
+        assert.equal(name.de, 'Titel');
     });
 });

@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
 import { describe, it } from 'mocha';
 import { displayName, groupKey, groupSessions, isStale, STALE_SESSION_MS } from './devices';
 import type { SessionInfo } from './types';
@@ -34,41 +34,41 @@ const ipadPlayer: SessionInfo = {
 
 describe('device grouping', () => {
     it('normalizes URL-encoded names', () => {
-        expect(displayName({ ...ipadApp, DeviceName: 'Szymon-Pixel+10a' })).to.equal('Szymon-Pixel 10a');
+        assert.equal(displayName({ ...ipadApp, DeviceName: 'Szymon-Pixel+10a' }), 'Szymon-Pixel 10a');
     });
     it('does not group web browsers', () => {
-        expect(groupKey({ ...ipadApp, Client: 'Jellyfin Web', DeviceName: 'Firefox' })).to.equal(null);
+        assert.equal(groupKey({ ...ipadApp, Client: 'Jellyfin Web', DeviceName: 'Firefox' }), null);
     });
     it('merges app and player session into one device', () => {
         const devices = [...groupSessions([ipadApp, ipadPlayer], now).values()];
-        expect(devices).to.have.length(1);
+        assert.equal(devices.length, 1);
         const d = devices[0];
-        expect(d.members).to.have.length(2);
-        expect(d.view.Id).to.equal('app'); // commands go to the controllable session
-        expect(d.view.SupportsRemoteControl).to.equal(true);
-        expect(d.view.NowPlayingItem?.Name).to.equal('Movie'); // media from the player
-        expect(d.view.PlayState?.PositionTicks).to.equal(500);
-        expect(d.id).to.match(/^[0-9a-f]{16}$/);
+        assert.equal(d.members.length, 2);
+        assert.equal(d.view.Id, 'app'); // commands go to the controllable session
+        assert.equal(d.view.SupportsRemoteControl, true);
+        assert.equal(d.view.NowPlayingItem?.Name, 'Movie'); // media from the player
+        assert.equal(d.view.PlayState?.PositionTicks, 500);
+        assert.match(d.id, /^[0-9a-f]{16}$/);
     });
     it('keeps the same object id whichever session exists', () => {
         const a = [...groupSessions([ipadApp], now).keys()][0];
         const b = [...groupSessions([ipadPlayer], now).keys()][0];
-        expect(a).to.equal(b);
+        assert.equal(a, b);
     });
     it('treats "+" and " " in the name as the same device', () => {
         const a = [...groupSessions([{ ...ipadApp, DeviceName: 'Szymon-Pixel+10a' }], now).keys()][0];
         const b = [...groupSessions([{ ...ipadApp, DeviceName: 'Szymon-Pixel 10a' }], now).keys()][0];
-        expect(a).to.equal(b);
+        assert.equal(a, b);
     });
     it('keeps two browsers apart', () => {
         const ff1 = { ...ipadApp, Client: 'Jellyfin Web', DeviceName: 'Firefox', DeviceId: 'a1' };
         const ff2 = { ...ff1, Id: 'x', DeviceId: 'a2' };
-        expect(groupSessions([ff1, ff2], now).size).to.equal(2);
+        assert.equal(groupSessions([ff1, ff2], now).size, 2);
     });
     it('drops old sessions that neither play nor accept commands', () => {
         const stale = { ...ipadPlayer, NowPlayingItem: null, LastActivityDate: old };
-        expect(isStale(stale, now)).to.equal(true);
-        expect(isStale({ ...stale, SupportsRemoteControl: true }, now)).to.equal(false);
-        expect(groupSessions([stale], now).size).to.equal(0);
+        assert.equal(isStale(stale, now), true);
+        assert.equal(isStale({ ...stale, SupportsRemoteControl: true }, now), false);
+        assert.equal(groupSessions([stale], now).size, 0);
     });
 });

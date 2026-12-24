@@ -1,5 +1,5 @@
 import { describe, it } from 'mocha';
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
 import { progressValues, updateProgress } from './progress';
 import type { SessionInfo } from './types';
 
@@ -24,40 +24,40 @@ function session(pos: number, paused = false, item = 'a1'): SessionInfo {
 describe('progress', () => {
     it('counts on between two reports while playing', () => {
         const p = updateProgress(undefined, session(10), 0)!;
-        expect(progressValues(p, 0)['media.elapsed']).to.equal(10);
-        expect(progressValues(p, 5_000)['media.elapsed']).to.equal(15);
-        expect(progressValues(p, 5_000)['media.seek']).to.equal(7.5);
+        assert.equal(progressValues(p, 0)['media.elapsed'], 10);
+        assert.equal(progressValues(p, 5_000)['media.elapsed'], 15);
+        assert.equal(progressValues(p, 5_000)['media.seek'], 7.5);
     });
 
     it('keeps counting when the server repeats the same position', () => {
         const p1 = updateProgress(undefined, session(10), 0)!;
         const p2 = updateProgress(p1, session(10), 5_000)!;
-        expect(progressValues(p2, 6_000)['media.elapsed']).to.equal(16);
+        assert.equal(progressValues(p2, 6_000)['media.elapsed'], 16);
     });
 
     it('takes a new reported position as base', () => {
         const p1 = updateProgress(undefined, session(10), 0)!;
         const p2 = updateProgress(p1, session(20), 9_000)!;
-        expect(progressValues(p2, 9_000)['media.elapsed']).to.equal(20);
+        assert.equal(progressValues(p2, 9_000)['media.elapsed'], 20);
     });
 
     it('stops counting when paused and keeps the shown position', () => {
         const p1 = updateProgress(undefined, session(10), 0)!;
         const p2 = updateProgress(p1, session(10, true), 4_000)!;
-        expect(progressValues(p2, 4_000)['media.elapsed']).to.equal(14);
-        expect(progressValues(p2, 60_000)['media.elapsed']).to.equal(14);
+        assert.equal(progressValues(p2, 4_000)['media.elapsed'], 14);
+        assert.equal(progressValues(p2, 60_000)['media.elapsed'], 14);
         const p3 = updateProgress(p2, session(10), 70_000)!;
-        expect(progressValues(p3, 72_000)['media.elapsed']).to.equal(16);
+        assert.equal(progressValues(p3, 72_000)['media.elapsed'], 16);
     });
 
     it('starts again for a new item and never passes the duration', () => {
         const p1 = updateProgress(undefined, session(190), 0)!;
-        expect(progressValues(p1, 30_000)['media.elapsed']).to.equal(200);
+        assert.equal(progressValues(p1, 30_000)['media.elapsed'], 200);
         const p2 = updateProgress(p1, session(190, false, 'a2'), 1_000)!;
-        expect(progressValues(p2, 1_000)['media.elapsed']).to.equal(190);
+        assert.equal(progressValues(p2, 1_000)['media.elapsed'], 190);
     });
 
     it('returns nothing when nothing is playing', () => {
-        expect(updateProgress(undefined, { Id: 's1', DeviceId: 'd1' }, 0)).to.equal(undefined);
+        assert.equal(updateProgress(undefined, { Id: 's1', DeviceId: 'd1' }, 0), undefined);
     });
 });
