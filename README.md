@@ -29,6 +29,7 @@ See in ioBroker what is playing on your [Jellyfin](https://jellyfin.org) apps an
 
 - A Jellyfin server **version 12 or newer**
 - The Jellyfin app on the devices you want to see or control – for speakers the Jellyfin DLNA plugin
+- Node.js 22, js-controller 6.0.11 and Admin 7.6.20 or newer
 
 ## Setup
 

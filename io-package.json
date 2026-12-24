@@ -141,6 +141,14 @@
     "enabled": true,
     "extIcon": "https://raw.githubusercontent.com/Schimi1983/ioBroker.jellyfin/main/admin/jellyfin.png",
     "readme": "https://github.com/Schimi1983/ioBroker.jellyfin/blob/main/README.md",
+    "docs": {
+      "en": [
+        "README.md"
+      ],
+      "de": [
+        "docs/de/README.md"
+      ]
+    },
     "loglevel": "info",
     "tier": 3,
     "nogit": true,

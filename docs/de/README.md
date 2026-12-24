@@ -20,6 +20,7 @@ Sieh in ioBroker, was auf deinen [Jellyfin](https://jellyfin.org)-Apps läuft, u
 
 - Einen Jellyfin-Server **ab Version 12**
 - Die Jellyfin-App auf den Geräten, die du sehen oder steuern willst – für Lautsprecher das DLNA-Plugin von Jellyfin
+- Node.js 22, js-controller 6.0.11 und Admin 7.6.20 oder neuer
 
 ## Einrichtung
 
