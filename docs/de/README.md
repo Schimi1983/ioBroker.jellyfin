@@ -128,7 +128,7 @@ Willst du am Gerät immer den genauen Stand sehen, nimm für die Anzeige zusätz
 - **Ein Gerät, zwei Verbindungen:** Die Apps für Handy, Tablet und Fernseher melden sich zweimal beim Server an (App und Player). Der Adapter fasst beides zu einem Gerät zusammen: Du siehst, was der Player zeigt, und die Befehle gehen an die App.
 - **Befehle werden nur gesendet, wenn die App sie gerade annimmt.** Sonst steht ein kurzer Hinweis im Log. Apps auf Handy und Tablet nehmen Befehle nur an, solange sie im Vordergrund sind. Nach dem Öffnen einer App kann es bis zu einer Minute dauern, bis `info.remoteControl` auf `true` springt.
 - **Meldungen:** TV-Apps blenden eine Meldung mit Anzeigedauer nach 2–3 Sekunden aus. Im Browser bleibt eine Meldung ohne Anzeigedauer stehen, bis man sie schließt.
-- **Alte Geräte werden nie automatisch gelöscht.** So bleiben Skripte und VIS-Verknüpfungen erhalten, wenn ein Gerät länger aus ist. Geräte, die du nicht mehr nutzt, löschst du im Reiter **Objekte**. Auch die Option „Nur steuerbare Geräte anzeigen“ löscht vorhandene Geräte nicht.
+- **Alte Geräte werden nie automatisch gelöscht.** So bleiben Skripte und VIS-Verknüpfungen erhalten, wenn ein Gerät länger aus ist. Geräte, die du nicht mehr nutzt, löschst du im Reiter **Objekte**; ein Gerät, das noch verbunden ist, wird nach einigen Sekunden neu angelegt. Auch die Option „Nur steuerbare Geräte anzeigen“ löscht vorhandene Geräte nicht.
 
 ## Fragen und Probleme
 

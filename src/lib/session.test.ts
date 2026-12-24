@@ -1,7 +1,7 @@
 import { describe, it } from 'mocha';
 import assert from 'node:assert/strict';
 import { normalizeBaseUrl } from './api';
-import { parseGeneralCommand, parseMessage } from './commands';
+import { isBlank, parseGeneralCommand, parseMessage, parseNumber } from './commands';
 import { deviceObjectId } from './ids';
 import { checkCommand, coverUrl, reportSummary, sessionValues } from './session';
 import type { SessionInfo } from './types';
@@ -152,6 +152,24 @@ describe('parseMessage / parseGeneralCommand', () => {
         });
         assert.equal(parseGeneralCommand('Go Home'), null);
         assert.equal(parseGeneralCommand('{"Name":1}'), null);
+    });
+});
+
+describe('parseNumber / isBlank', () => {
+    it('reads numbers and numeric text', () => {
+        assert.equal(parseNumber(30), 30);
+        assert.equal(parseNumber('30'), 30);
+        assert.equal(parseNumber(0), 0);
+        assert.equal(parseNumber('0'), 0);
+    });
+    it('does not turn empty or invalid values into 0', () => {
+        for (const val of [null, undefined, '', '  ', 'abc', '30 %', NaN]) {
+            assert.ok(Number.isNaN(parseNumber(val)), `parseNumber(${JSON.stringify(val)})`);
+        }
+    });
+    it('knows values that only clear a field', () => {
+        assert.ok(isBlank('') && isBlank('  ') && isBlank(null));
+        assert.ok(!isBlank('x') && !isBlank(0) && !isBlank(false));
     });
 });
 

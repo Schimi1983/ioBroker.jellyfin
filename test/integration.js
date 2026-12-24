@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const assert = require('node:assert/strict');
 const { tests } = require('@iobroker/testing');
 const { MockJellyfin, API_KEY, TICKS } = require('./lib/mockJellyfin');
+const { DEVICE_CHANNELS, DEVICE_STATES } = require('../build/lib/objects');
 
 /** Object id the adapter uses for the iPad of the mock (app + player merged). */
 const IPAD = crypto.createHash('sha1').update('Jellyfin iPadOS|test-ipad|user1').digest('hex').slice(0, 16);
@@ -123,6 +124,70 @@ tests.integration(path.join(__dirname, '..'), {
                 assert.partialDeepStrictEqual(req.body, { Text: 'Doorbell', TimeoutMs: 5000 });
             });
 
+            it('acknowledges text commands that cannot be carried out', async function () {
+                this.timeout(60000);
+                for (const [id, val] of [
+                    ['command.playTitle', 'Does not exist'],
+                    ['command.message', ''],
+                    ['command.generalCommand', 'Go Home'],
+                    ['command.generalCommand', 'GoHome'],
+                ]) {
+                    await harness.states.setStateAsync(`${NS}.${IPAD}.${id}`, { val, ack: false });
+                    await waitFor(async () => (await state(`${IPAD}.${id}`))?.ack === true, 30000, `ack of ${id}`);
+                    assert.equal((await state(`${IPAD}.${id}`))?.val, val);
+                }
+            });
+
+            it('rejects an invalid volume instead of setting it to 0', async function () {
+                this.timeout(60000);
+                for (const val of ['abc', '', null]) {
+                    await harness.states.setStateAsync(`${NS}.${IPAD}.media.volume`, { val, ack: false });
+                    await waitFor(async () => (await state(`${IPAD}.media.volume`))?.ack === true, 30000, 'reset');
+                    assert.equal((await state(`${IPAD}.media.volume`))?.val, 100);
+                }
+                assert.equal(mock.find('POST', '/Sessions/sess-ipad-app/Command').length, 0);
+            });
+
+            it('answers unknown sendTo commands', async function () {
+                this.timeout(60000);
+                const answer = await new Promise(resolve => harness.sendTo(NS, 'doesNotExist', {}, resolve));
+                assert.match(answer.error, /doesNotExist/);
+            });
+
+            it('creates deleted objects of a connected device again', async function () {
+                this.timeout(60000);
+                const children = [...Object.keys(DEVICE_CHANNELS), ...DEVICE_STATES.map(def => def.id)];
+                const ids = [`${NS}.${IPAD}`, ...children.map(id => `${NS}.${IPAD}.${id}`)];
+                for (const id of ids) {
+                    await harness.objects.delObjectAsync(id);
+                }
+                // stands for the value that is lost with the object
+                await harness.states.setStateAsync(`${NS}.${IPAD}.media.volume`, { val: 0, ack: true });
+                await waitFor(
+                    async () => {
+                        mock.pushSessions();
+                        for (const id of ids) {
+                            if (!(await harness.objects.getObjectAsync(id))?.type) {
+                                return false;
+                            }
+                        }
+                        return (await state(`${IPAD}.media.volume`))?.val === 100;
+                    },
+                    30000,
+                    'objects and values after the deletion',
+                );
+            });
+
+            it('acknowledges a sent volume although the app disappears before it reports it', async function () {
+                this.timeout(60000);
+                await harness.states.setStateAsync(`${NS}.${IPAD}.media.volume`, { val: 30, ack: false });
+                await waitFor(() => mock.find('POST', '/Sessions/sess-ipad-app/Command').length, 30000, 'SetVolume');
+                mock.sessions = [];
+                mock.pushSessions();
+                await waitFor(async () => (await state(`${IPAD}.media.volume`))?.ack === true, 30000, 'ack');
+                assert.equal((await state(`${IPAD}.media.volume`))?.val, 30);
+            });
+
             it('marks the device as not connected when its sessions disappear', async function () {
                 this.timeout(60000);
                 mock.sessions = [];
@@ -130,6 +195,55 @@ tests.integration(path.join(__dirname, '..'), {
                 await waitFor(async () => (await state(`${IPAD}.info.reachable`))?.val === false, 30000, 'offline');
                 assert.equal((await state(`${IPAD}.info.unreachable`))?.val, true);
                 assert.equal((await state(`${IPAD}.media.state`))?.val, 'stop');
+            });
+        });
+
+        suite('Server not reachable at adapter start', getHarness => {
+            let harness;
+
+            before(async function () {
+                this.timeout(120000);
+                // the port of a server that was just stopped - nobody listens there
+                const mock = new MockJellyfin();
+                const port = await mock.start();
+                await mock.stop();
+                harness = getHarness();
+                await harness.changeAdapterConfig('jellyfin', {
+                    native: { url: `http://127.0.0.1:${port}`, apiKey: API_KEY, updateInterval: 2 },
+                });
+                // values as left behind by the last run
+                await harness.objects.setObjectAsync(`${NS}.${IPAD}`, {
+                    type: 'device',
+                    common: { name: 'Test-iPad' },
+                    native: {},
+                });
+                for (const [id, val, ack] of [
+                    [`${IPAD}.info.reachable`, true, true],
+                    [`${IPAD}.media.state`, 'play', true],
+                    [`${IPAD}.command.playTitle`, 'Test Family', false],
+                    ['server.activeDevices', 1, true],
+                    ['server.playingDevices', 1, true],
+                ]) {
+                    await harness.states.setStateAsync(`${NS}.${id}`, { val, ack });
+                }
+                await harness.startAdapterAndWait();
+            });
+
+            const state = id => harness.states.getStateAsync(`${NS}.${id}`);
+
+            it('shows the devices as not connected', async function () {
+                this.timeout(60000);
+                await waitFor(async () => (await state('server.playingDevices'))?.val === 0, 30000, 'playingDevices');
+                assert.equal((await state('server.activeDevices'))?.val, 0);
+                assert.equal((await state(`${IPAD}.info.reachable`))?.val, false);
+                assert.equal((await state(`${IPAD}.media.state`))?.val, 'stop');
+                assert.equal((await state('info.connection'))?.val, false);
+            });
+
+            it('acknowledges a command that was written while the adapter was stopped', async function () {
+                this.timeout(60000);
+                await waitFor(async () => (await state(`${IPAD}.command.playTitle`))?.ack === true, 30000, 'ack');
+                assert.equal((await state(`${IPAD}.command.playTitle`))?.val, 'Test Family');
             });
         });
     },

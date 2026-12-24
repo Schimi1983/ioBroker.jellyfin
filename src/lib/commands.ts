@@ -9,6 +9,26 @@ export interface MessagePayload {
 }
 
 /**
+ * True for values that only clear an input field, they are no command.
+ *
+ * @param val - state value
+ */
+export function isBlank(val: unknown): boolean {
+    return val === null || val === undefined || (typeof val === 'string' && !val.trim());
+}
+
+// Number('') and Number(null) are 0 - an empty value must not set the volume to 0 or jump to the start.
+/**
+ * Reads a number written to a state.
+ *
+ * @param val - state value
+ * @returns the number, NaN if the value is empty or no number
+ */
+export function parseNumber(val: unknown): number {
+    return isBlank(val) ? NaN : Number(val);
+}
+
+/**
  * Parses a message: plain text or JSON `{"text","header","timeoutMs"}` (also accepts Jellyfin's `Text`/`Header`).
  *
  * @param val - state value or sendTo payload

@@ -8,7 +8,7 @@ import { findPlaylist, mergePlaylists, playlistStates, type Playlist } from './l
 import { displayName, groupSessions } from './lib/devices';
 import { DEVICE_CHANNELS, DEVICE_STATES, REPEAT_MODES, SERVER_STATES, toCommon } from './lib/objects';
 import { tr } from './lib/names';
-import { parseGeneralCommand, parseMessage, type MessagePayload } from './lib/commands';
+import { isBlank, parseGeneralCommand, parseMessage, parseNumber, type MessagePayload } from './lib/commands';
 import {
     checkCommand,
     reportSummary,
@@ -32,6 +32,10 @@ const RECONNECT_MIN_MS = 5_000;
 const RECONNECT_MAX_MS = 60_000;
 /** Server info (update available, restart pending) is refreshed in this interval. */
 const SERVER_INFO_INTERVAL_MS = 10 * 60_000;
+/** The WebSocket counts as dead after this time without any message (longer for long intervals). */
+const MIN_SILENCE_MS = 90_000;
+/** Deleted objects are handled this long after the last deletion. */
+const DELETED_DELAY_MS = 5_000;
 /** Interval in which the elapsed time of playing devices is counted on. */
 const PROGRESS_INTERVAL_MS = 1_000;
 
@@ -68,6 +72,8 @@ class Jellyfin extends utils.Adapter {
     private keepAliveTimer: ioBroker.Interval | undefined;
     private reconnectTimer: ioBroker.Timeout | undefined;
     private connectTimer: ioBroker.Timeout | undefined;
+    /** Time of the last WebSocket message (monotonic clock, a corrected system time must not matter) */
+    private lastMessageAt = 0;
     private requestTimeoutMs = 10_000;
     private serverInfoTimer: ioBroker.Interval | undefined;
     private reconnectDelay = RECONNECT_MIN_MS;
@@ -88,12 +94,19 @@ class Jellyfin extends utils.Adapter {
     private preparedDevices = new Map<string, string>();
     /** Devices whose channel and state objects were updated in this run. */
     private updatedDevices = new Set<string>();
+    /** Ids (relative) of deleted objects that are not handled yet. */
+    private deletedObjects = new Set<string>();
+    private deletedTimer: ioBroker.Timeout | undefined;
     /** Devices currently marked as not connected (avoids rewriting the offline values every push). */
     private offlineDevices = new Set<string>();
     /** Last written value per state id (relative), we are the only writer of ack values. */
     private valueCache = new Map<string, ioBroker.StateValue>();
+    /** Commanded values that wait for the next session report, key = state id (relative). */
+    private unconfirmed = new Map<string, ioBroker.StateValue>();
     /** Sessions waiting for processing (only the latest push is kept). */
     private pendingSessions: SessionInfo[] | null = null;
+    /** The connection was lost, all devices have to be marked as not connected. */
+    private pendingOffline = false;
     /** Playback position per playing device (counted on between the server reports). */
     private progress = new Map<string, Progress>();
     /** Pauses shown by the adapter for DLNA devices, see pausehold.ts */
@@ -111,6 +124,7 @@ class Jellyfin extends utils.Adapter {
         super({ ...options, name: 'jellyfin' });
         this.on('ready', this.onReady.bind(this));
         this.on('stateChange', this.onStateChange.bind(this));
+        this.on('objectChange', this.onObjectChange.bind(this));
         this.on('message', this.onMessage.bind(this));
         this.on('unload', this.onUnload.bind(this));
     }
@@ -153,6 +167,7 @@ class Jellyfin extends utils.Adapter {
             // Devices that are offline right now still get the current object definitions
             // (otherwise e.g. an old `media.repeat` would keep its string type until the device returns).
             await this.updateDeviceObjects(id);
+            await this.confirmMissedCommands(id);
         }
 
         for (const pattern of [
@@ -166,6 +181,7 @@ class Jellyfin extends utils.Adapter {
             this.subscribeStates(pattern);
         }
         this.subscribeStates('server.refreshLibrary');
+        this.subscribeObjects('*');
 
         this.serverInfoTimer = this.setInterval(() => {
             void this.refreshServerInfo(false);
@@ -183,6 +199,8 @@ class Jellyfin extends utils.Adapter {
             return;
         }
         if (!(await this.refreshServerInfo(true))) {
+            // At adapter start the states still show what was playing before the restart
+            this.markAllOffline();
             this.scheduleReconnect();
             return;
         }
@@ -236,6 +254,10 @@ class Jellyfin extends utils.Adapter {
         }
         const stateId = `${id}.command.playPlaylist`;
         try {
+            // The state may have been deleted by the user, extendObject would create an incomplete object
+            if (!(await this.getObjectAsync(stateId))) {
+                return;
+            }
             // ExtendObject merges common.states – clear first, otherwise deleted playlists would stay
             await this.extendObject(stateId, { common: { states: null } });
             await this.extendObject(stateId, {
@@ -328,6 +350,7 @@ class Jellyfin extends utils.Adapter {
         }, this.requestTimeoutMs);
         ws.onopen = () => {
             this.clearConnectTimer();
+            this.lastMessageAt = performance.now();
             this.reconnectDelay = RECONNECT_MIN_MS;
             this.lastConnectError = '';
             // "initial delay, interval" in ms – the server then pushes the session list in this interval
@@ -340,26 +363,39 @@ class Jellyfin extends utils.Adapter {
                 this.log.info('Connection to Jellyfin restored');
             }
         };
-        ws.onmessage = ev => this.onSocketMessage(ev.data);
+        ws.onmessage = ev => {
+            // a connection that was given up as dead may still deliver old session lists
+            if (this.socket === ws) {
+                this.onSocketMessage(ev.data);
+            }
+        };
         ws.onerror = () => {
             // WHATWG WebSocket: an error is always followed by a close event
             this.log.debug('WebSocket error');
         };
         ws.onclose = ev => {
-            if (this.socket !== ws) {
-                return;
+            if (this.socket === ws) {
+                this.onDisconnected(`code ${ev.code}`);
             }
-            this.socket = null;
-            this.clearConnectTimer();
-            this.stopKeepAlive();
-            void this.setState('info.connection', false, true);
-            if (this.stopping) {
-                return;
-            }
-            this.log.info(`Connection to Jellyfin closed (code ${ev.code}), reconnecting …`);
-            this.markAllOffline();
-            this.scheduleReconnect();
         };
+    }
+
+    /**
+     * Handles the end of the WebSocket connection.
+     *
+     * @param reason - reason for the log
+     */
+    private onDisconnected(reason: string): void {
+        this.socket = null;
+        this.clearConnectTimer();
+        this.stopKeepAlive();
+        void this.setState('info.connection', false, true);
+        if (this.stopping) {
+            return;
+        }
+        this.log.info(`Connection to Jellyfin closed (${reason}), reconnecting …`);
+        this.markAllOffline();
+        this.scheduleReconnect();
     }
 
     /** Stops the connect timeout of the WebSocket. */
@@ -385,6 +421,7 @@ class Jellyfin extends utils.Adapter {
      * @param raw - message text
      */
     private onSocketMessage(raw: unknown): void {
+        this.lastMessageAt = performance.now();
         let msg: SocketMessage;
         try {
             msg = JSON.parse(String(raw)) as SocketMessage;
@@ -415,6 +452,9 @@ class Jellyfin extends utils.Adapter {
         }
     }
 
+    // If the server or the network disappears without closing the connection, the WebSocket stays open until the
+    // operating system gives up after many minutes. Jellyfin answers every KeepAlive and pushes the session list all
+    // the time, so a long silence means that the connection is dead.
     /**
      * The server asks for a KeepAlive within `seconds`; we answer at half the interval.
      *
@@ -423,10 +463,18 @@ class Jellyfin extends utils.Adapter {
     private startKeepAlive(seconds: number): void {
         this.stopKeepAlive();
         this.sendSocket({ MessageType: 'KeepAlive' });
-        this.keepAliveTimer = this.setInterval(
-            () => this.sendSocket({ MessageType: 'KeepAlive' }),
-            Math.max(5, seconds / 2) * 1000,
-        );
+        const intervalMs = Math.max(5, seconds / 2) * 1000;
+        const maxSilenceMs = Math.max(MIN_SILENCE_MS, 3 * intervalMs, 3 * this.sessionIntervalMs);
+        this.keepAliveTimer = this.setInterval(() => {
+            const ws = this.socket;
+            if (ws && performance.now() - this.lastMessageAt > maxSilenceMs) {
+                this.onDisconnected('no answer from the server');
+                // its close event can come minutes later and is ignored then
+                ws.close();
+                return;
+            }
+            this.sendSocket({ MessageType: 'KeepAlive' });
+        }, intervalMs);
     }
 
     private stopKeepAlive(): void {
@@ -464,8 +512,17 @@ class Jellyfin extends utils.Adapter {
     private async processSessions(): Promise<void> {
         this.processing = true;
         try {
-            while (this.pendingSessions && !this.stopping) {
-                const list = this.pendingSessions;
+            while ((this.pendingOffline || this.pendingSessions) && !this.stopping) {
+                if (this.pendingOffline) {
+                    this.pendingOffline = false;
+                    for (const id of this.knownDevices) {
+                        await this.markOffline(id);
+                    }
+                    await this.writeValue('server.activeDevices', 0);
+                    await this.writeValue('server.playingDevices', 0);
+                    continue;
+                }
+                const list = this.pendingSessions!;
                 this.pendingSessions = null;
                 await this.handleSessions(list);
             }
@@ -539,6 +596,7 @@ class Jellyfin extends utils.Adapter {
             for (const [key, val] of Object.entries(values)) {
                 await this.writeValue(`${id}.${key}`, val);
             }
+            await this.confirmCommands(id);
         }
         for (const id of this.progress.keys()) {
             if (!current.has(id)) {
@@ -569,7 +627,7 @@ class Jellyfin extends utils.Adapter {
      */
     private async prepareDevice(id: string, s: SessionInfo): Promise<void> {
         const name = [displayName(s), s.Client].filter(Boolean).join(' – ') || s.DeviceId;
-        if (this.preparedDevices.get(id) === name) {
+        if (this.preparedDevices.get(id) === name && this.updatedDevices.has(id)) {
             return;
         }
         await this.extendObject(id, {
@@ -577,18 +635,16 @@ class Jellyfin extends utils.Adapter {
             common: { name, statusStates: { onlineId: `${this.namespace}.${id}.info.reachable` } },
             native: { deviceId: s.DeviceId },
         });
-        if (!this.preparedDevices.has(id)) {
-            await this.updateDeviceObjects(id);
-            if (!this.knownDevices.has(id)) {
-                this.log.info(`New Jellyfin device: ${name}`);
-            }
+        await this.updateDeviceObjects(id);
+        if (!this.knownDevices.has(id)) {
+            this.log.info(`New Jellyfin device: ${name}`);
         }
         this.knownDevices.add(id);
         this.preparedDevices.set(id, name);
     }
 
     /**
-     * Creates or updates the channels and states of a device (once per adapter run).
+     * Creates or updates the channels and states of a device (once per adapter run and after objects were deleted).
      *
      * @param id - device object id
      */
@@ -633,6 +689,7 @@ class Jellyfin extends utils.Adapter {
      * @param id - device object id
      */
     private async markOffline(id: string): Promise<void> {
+        await this.confirmCommands(id);
         if (this.offlineDevices.has(id)) {
             return;
         }
@@ -680,15 +737,12 @@ class Jellyfin extends utils.Adapter {
         this.sessions.clear();
         this.progress.clear();
         this.updateProgressTimer();
-        void (async () => {
-            try {
-                for (const id of this.knownDevices) {
-                    await this.markOffline(id);
-                }
-            } catch (e) {
-                this.log.warn(`Marking devices as not connected failed: ${(e as Error).message}`);
-            }
-        })();
+        // Done by processSessions: a list that is still being written would show its devices as connected again
+        this.pendingSessions = null;
+        this.pendingOffline = true;
+        if (!this.processing) {
+            void this.processSessions();
+        }
     }
 
     // Jellyfin pushes the full session list every few seconds even without changes; the cache avoids
@@ -704,7 +758,51 @@ class Jellyfin extends utils.Adapter {
             return;
         }
         this.valueCache.set(id, val);
+        this.unconfirmed.delete(id);
         await this.setState(id, val, true);
+    }
+
+    // Handled a few seconds after the last deletion: admin deletes a device object by object, and when the whole
+    // instance is deleted, objects created again in between would be left behind.
+    /**
+     * Notes objects of devices that were deleted by the user.
+     *
+     * @param fullId - object id
+     * @param obj - new object, null = deleted
+     */
+    private onObjectChange(fullId: string, obj: ioBroker.Object | null | undefined): void {
+        if (obj || this.stopping || !fullId.startsWith(`${this.namespace}.`)) {
+            return;
+        }
+        const id = fullId.slice(this.namespace.length + 1);
+        const device = id.split('.')[0];
+        if (!this.knownDevices.has(device) && !this.updatedDevices.has(device)) {
+            return;
+        }
+        this.deletedObjects.add(id);
+        if (this.deletedTimer) {
+            this.clearTimeout(this.deletedTimer);
+        }
+        this.deletedTimer = this.setTimeout(() => this.forgetDeletedObjects(), DELETED_DELAY_MS);
+    }
+
+    /**
+     * Forgets deleted objects, so that they are created again with the next report of a connected device
+     * (otherwise its values would be written to states without objects).
+     */
+    private forgetDeletedObjects(): void {
+        this.deletedTimer = undefined;
+        for (const id of this.deletedObjects) {
+            this.knownDevices.delete(id);
+            this.preparedDevices.delete(id);
+            this.updatedDevices.delete(id.split('.')[0]);
+            for (const key of this.valueCache.keys()) {
+                if (key === id || key.startsWith(`${id}.`)) {
+                    this.valueCache.delete(key);
+                }
+            }
+        }
+        this.deletedObjects.clear();
     }
 
     /** Creates the `server` channel. */
@@ -770,10 +868,12 @@ class Jellyfin extends utils.Adapter {
 
         switch (key) {
             case 'media.seek': {
-                const pct = Number(state.val);
+                const pct = parseNumber(state.val);
                 const ticks = s?.NowPlayingItem?.RunTimeTicks;
                 let ok = false;
-                if (!Number.isFinite(pct) || !ticks) {
+                if (!Number.isFinite(pct)) {
+                    this.log.warn(`Invalid position "${String(state.val)}", allowed: 0 to 100 (percent)`);
+                } else if (!ticks) {
                     this.log.warn(
                         `${this.deviceName(device, s)}: cannot jump, nothing with a known duration is playing`,
                     );
@@ -782,13 +882,16 @@ class Jellyfin extends utils.Adapter {
                     // value comes back with the next session report
                     ok = await this.run(id, 'Seek', () => api.playstate(s.Id, 'Seek', target), undefined);
                 }
-                await this.afterValueCommand(id, ok);
+                await this.afterValueCommand(id, ok, clamp(pct, 0, 100));
                 return;
             }
             case 'media.volume': {
-                const vol = Math.round(clamp(Number(state.val), 0, 100));
+                const num = parseNumber(state.val);
+                const vol = Math.round(clamp(num, 0, 100));
                 let ok = false;
-                if (this.allowed(device, s, 'SetVolume', { type: 'general', name: 'SetVolume' })) {
+                if (!Number.isFinite(num)) {
+                    this.log.warn(`Invalid volume "${String(state.val)}", allowed: 0 to 100 (percent)`);
+                } else if (this.allowed(device, s, 'SetVolume', { type: 'general', name: 'SetVolume' })) {
                     ok = await this.runAudio(id, s, 'SetVolume', vol, () =>
                         api.generalCommand(s.Id, 'SetVolume', { Volume: String(vol) }),
                     );
@@ -821,7 +924,7 @@ class Jellyfin extends utils.Adapter {
                 } else if (this.allowed(device, s, 'SetRepeatMode', { type: 'general', name: 'SetRepeatMode' })) {
                     ok = await this.run(id, 'SetRepeatMode', () => api.setRepeatMode(s.Id, mode), undefined);
                 }
-                await this.afterValueCommand(id, ok);
+                await this.afterValueCommand(id, ok, mode ? REPEAT_MODES.indexOf(mode) : null);
                 return;
             }
             case 'media.shuffle': {
@@ -835,7 +938,7 @@ class Jellyfin extends utils.Adapter {
                         undefined,
                     );
                 }
-                await this.afterValueCommand(id, ok);
+                await this.afterValueCommand(id, ok, on);
                 return;
             }
             case 'command.playTitle':
@@ -844,12 +947,15 @@ class Jellyfin extends utils.Adapter {
             case 'command.playArtist':
             case 'command.playShuffled': {
                 const term = typeof state.val === 'string' ? state.val.trim() : '';
-                if (!term) {
-                    return;
-                }
                 const shuffle = key === 'command.playShuffled';
                 const command = shuffle ? 'PlayShuffle' : 'PlayNow';
-                if (this.allowed(device, s, command, { type: 'playstate' })) {
+                if (!term) {
+                    if (!isBlank(state.val)) {
+                        this.log.warn(
+                            `${this.deviceName(device, s)}: cannot play ${String(state.val)}, please write the name or id as text`,
+                        );
+                    }
+                } else if (this.allowed(device, s, command, { type: 'playstate' })) {
                     await this.run(
                         id,
                         command,
@@ -871,35 +977,38 @@ class Jellyfin extends utils.Adapter {
                                 await api.play(s.Id, step.ids, step.command);
                             }
                         },
-                        state.val,
+                        undefined,
                     );
                 }
+                // Every text command is acknowledged, also a rejected one – otherwise it would stay open for good
+                await this.setState(id, state.val, true);
                 return;
             }
             case 'command.message': {
                 const msg = parseMessage(state.val);
                 if (!msg) {
-                    return;
-                }
-                if (this.allowed(device, s, 'DisplayMessage', { type: 'general', name: 'DisplayMessage' })) {
+                    if (!isBlank(state.val)) {
+                        this.log.warn(`${this.deviceName(device, s)}: message not sent – it contains no text`);
+                    }
+                } else if (this.allowed(device, s, 'DisplayMessage', { type: 'general', name: 'DisplayMessage' })) {
                     await this.run(
                         id,
                         'DisplayMessage',
                         () => api.sendMessage(s.Id, msg.text, msg.header, msg.timeoutMs),
-                        state.val,
+                        undefined,
                     );
                 }
+                await this.setState(id, state.val, true);
                 return;
             }
             case 'command.generalCommand': {
                 const cmd = parseGeneralCommand(state.val);
                 if (!cmd) {
                     this.log.warn(`${this.deviceName(device, s)}: invalid command "${String(state.val)}"`);
-                    return;
+                } else if (this.allowed(device, s, cmd.name, { type: 'general', name: cmd.name })) {
+                    await this.run(id, cmd.name, () => api.generalCommand(s.Id, cmd.name, cmd.args), undefined);
                 }
-                if (this.allowed(device, s, cmd.name, { type: 'general', name: cmd.name })) {
-                    await this.run(id, cmd.name, () => api.generalCommand(s.Id, cmd.name, cmd.args), state.val);
-                }
+                await this.setState(id, state.val, true);
                 return;
             }
             default:
@@ -925,7 +1034,7 @@ class Jellyfin extends utils.Adapter {
     }
 
     /**
-     * Sends a command; on success the state is acknowledged with `ackValue` (undefined = wait for the report).
+     * Sends a command; on success the state is acknowledged with `ackValue` (undefined = done by the caller).
      *
      * @param id - state id relative to the namespace
      * @param label - command name for the log
@@ -981,9 +1090,10 @@ class Jellyfin extends utils.Adapter {
             return false;
         }
         if (reported) {
-            this.valueCache.delete(id);
+            await this.afterValueCommand(id, true, value);
         } else {
             this.valueCache.set(id, value);
+            this.unconfirmed.delete(id);
         }
         return true;
     }
@@ -994,14 +1104,51 @@ class Jellyfin extends utils.Adapter {
      *
      * @param id - state id relative to the namespace
      * @param ok - command was sent successfully
+     * @param value - commanded value (only used if the command was sent)
      */
-    private async afterValueCommand(id: string, ok: boolean): Promise<void> {
+    private async afterValueCommand(id: string, ok: boolean, value: ioBroker.StateValue = null): Promise<void> {
         if (ok) {
             this.valueCache.delete(id);
+            this.unconfirmed.set(id, value);
+            // the device was disconnected while the command was sent, no report will follow
+            if (!this.sessions.has(id.split('.')[0])) {
+                await this.writeValue(id, value);
+            }
             return;
         }
-        const last = this.valueCache.get(id);
+        const last = this.valueCache.has(id) ? this.valueCache.get(id) : this.unconfirmed.get(id);
         await this.setState(id, last === undefined ? null : last, true);
+    }
+
+    /**
+     * Acknowledges the sent commands of a device that its report did not confirm: the app does not report this value
+     * (any more) or is gone. The server accepted the command, so the commanded value is kept.
+     *
+     * @param device - device object id
+     */
+    private async confirmCommands(device: string): Promise<void> {
+        for (const [id, value] of this.unconfirmed) {
+            if (id.startsWith(`${device}.`)) {
+                await this.writeValue(id, value);
+            }
+        }
+    }
+
+    /**
+     * Acknowledges values that were written while the adapter was not running. They are not sent afterwards (a message
+     * from last night is outdated), but must not stay open as unanswered commands.
+     *
+     * @param device - device object id
+     */
+    private async confirmMissedCommands(device: string): Promise<void> {
+        const states = await this.getStatesAsync(`${device}.*`);
+        for (const def of DEVICE_STATES) {
+            const id = `${device}.${def.id}`;
+            const state = states[`${this.namespace}.${id}`];
+            if (def.read && def.write && state && !state.ack) {
+                await this.setState(id, state.val, true);
+            }
+        }
     }
 
     /**
@@ -1094,7 +1241,13 @@ class Jellyfin extends utils.Adapter {
      * @param obj - message
      */
     private async onMessage(obj: ioBroker.Message): Promise<void> {
-        if (!obj || obj.command !== 'message') {
+        if (!obj?.command) {
+            return;
+        }
+        if (obj.command !== 'message') {
+            if (obj.callback) {
+                this.sendTo(obj.from, obj.command, { error: `Unknown command ${obj.command}` }, obj.callback);
+            }
             return;
         }
         const payload = (typeof obj.message === 'string' ? { text: obj.message } : obj.message) as Partial<
@@ -1144,6 +1297,9 @@ class Jellyfin extends utils.Adapter {
             this.stopKeepAlive();
             if (this.reconnectTimer) {
                 this.clearTimeout(this.reconnectTimer);
+            }
+            if (this.deletedTimer) {
+                this.clearTimeout(this.deletedTimer);
             }
             if (this.serverInfoTimer) {
                 this.clearInterval(this.serverInfoTimer);
