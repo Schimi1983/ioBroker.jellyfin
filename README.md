@@ -120,6 +120,7 @@ The adapter shows what the Jellyfin server reports and sends the commands to the
 | Android phone app, web player | ✔ – a started film waits until you tap play once | ✔ | ✘ | ✘ | ✔ |
 | Android phone app, integrated player (default) | ✘ | ✔ | – | – | – |
 | Speakers and AV receivers via DLNA (e.g. Sonos, Denon) | ✔ | partly, see below | ✔ | not tested yet | partly |
+| Jellify (music app of another developer) | ✘ – keeps no connection for commands | ✔ (not tested yet) | – | – | – |
 
 On the Android phone switch to the web player in the app settings.
 

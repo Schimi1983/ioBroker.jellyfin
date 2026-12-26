@@ -111,6 +111,7 @@ Der Adapter zeigt, was der Jellyfin-Server meldet, und schickt die Befehle an di
 | Android-Handy-App, Web-Player | ✔ – ein gestarteter Film wartet, bis man einmal auf Play tippt | ✔ | ✘ | ✘ | ✔ |
 | Android-Handy-App, integrierter Player (Standard) | ✘ | ✔ | – | – | – |
 | Lautsprecher und AV-Receiver über DLNA (z. B. Sonos, Denon) | ✔ | teilweise, siehe unten | ✔ | noch nicht getestet | teilweise |
+| Jellify (Musik-App eines anderen Entwicklers) | ✘ – hält keine Verbindung für Befehle | ✔ (noch nicht getestet) | – | – | – |
 
 Auf dem Android-Handy stellst du in den App-Einstellungen auf den Web-Player um.
 
