@@ -1,8 +1,8 @@
 # Dependabot PRs that are merged automatically as soon as all checks are green.
 # Major updates are not listed on purpose: they can break the adapter and are merged by hand.
 # The action only supports "semver:..." rules, security updates are covered by them as well.
-# A rule for minor updates includes patch updates. PRs that only change package-lock.json
-# are merged by the default rule of the action (patch and minor).
+# A rule for minor updates includes patch updates. Updates of indirect packages that only change
+# package-lock.json are merged by the default rule of the action (patch and minor).
 # See https://github.com/iobroker-bot-orga/action-automerge-dependabot
 - match:
     dependency_type: production
